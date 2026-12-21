@@ -96,6 +96,35 @@ export default function App() {
     soundEnabledRef.current = soundEnabled;
   }, [soundEnabled]);
 
+  // Offline sync queue processor for locations between drivers and secretaries
+  useEffect(() => {
+    const processOfflineQueue = async () => {
+      if (!navigator.onLine) return;
+      const queued = localStorage.getItem('inhapi_offline_location_queue');
+      if (!queued) return;
+      try {
+        const actions: Array<{ type: 'save' | 'delete'; data?: LocationItem; id?: string }> = JSON.parse(queued);
+        if (!Array.isArray(actions) || actions.length === 0) return;
+
+        for (const action of actions) {
+          if (action.type === 'save' && action.data) {
+            await setDoc(doc(db, 'locations', action.data.id), action.data);
+          } else if (action.type === 'delete' && action.id) {
+            await deleteDoc(doc(db, 'locations', action.id));
+          }
+        }
+        localStorage.removeItem('inhapi_offline_location_queue');
+        console.log('Offline location queue successfully synced to Firestore!');
+      } catch (err) {
+        console.warn('Failed to sync offline location queue:', err);
+      }
+    };
+
+    window.addEventListener('online', processOfflineQueue);
+    processOfflineQueue();
+    return () => window.removeEventListener('online', processOfflineQueue);
+  }, []);
+
   // Test connection on mount and set up real-time Firestore listeners (once)
   useEffect(() => {
     testConnection().then(connected => {
@@ -218,9 +247,9 @@ export default function App() {
     }, err => reportFirestoreError(err, OperationType.LIST, 'secretaries'));
 
     const unsubLocs = onSnapshot(collection(db, 'locations'), snap => {
-      if (!snap.empty) {
-        const list: LocationItem[] = [];
-        snap.forEach(docSnap => list.push(docSnap.data() as LocationItem));
+      const list: LocationItem[] = [];
+      snap.forEach(docSnap => list.push(docSnap.data() as LocationItem));
+      if (list.length > 0) {
         setLocations(list);
       }
     }, err => {
@@ -492,7 +521,11 @@ export default function App() {
       await setDoc(doc(db, 'locations', cleanLoc.id), cleanLoc);
       setDbError(null);
     } catch (e) {
-      reportFirestoreError(e, OperationType.WRITE, `locations/${cleanLoc.id}`);
+      console.warn('Offline mode: Location saved locally, queued for Firestore sync.', e);
+      const queued = localStorage.getItem('inhapi_offline_location_queue');
+      const actions = queued ? JSON.parse(queued) : [];
+      actions.push({ type: 'save', data: cleanLoc });
+      localStorage.setItem('inhapi_offline_location_queue', JSON.stringify(actions));
     }
   };
 
@@ -502,7 +535,11 @@ export default function App() {
       await deleteDoc(doc(db, 'locations', id));
       setDbError(null);
     } catch (e) {
-      reportFirestoreError(e, OperationType.DELETE, `locations/${id}`);
+      console.warn('Offline mode: Location deleted locally, queued for Firestore sync.', e);
+      const queued = localStorage.getItem('inhapi_offline_location_queue');
+      const actions = queued ? JSON.parse(queued) : [];
+      actions.push({ type: 'delete', id });
+      localStorage.setItem('inhapi_offline_location_queue', JSON.stringify(actions));
     }
   };
 
