@@ -5,7 +5,6 @@ import {
 } from 'lucide-react';
 import { Patient, Driver, Trip, ReturnAlert, SecretariatUser, TripStatus, LocationItem } from '../types';
 import { PatientModal, TripModal, DriverModal, LocationModal } from './Modals';
-import { SecretariatLiveMap } from './SecretariatLiveMap';
 import { PatientLinkShare } from './PatientLinkShare';
 
 interface SecretariatPortalProps {
@@ -26,6 +25,7 @@ interface SecretariatPortalProps {
   onUpdateTripStatus: (tripId: string, status: TripStatus) => void;
   onSaveLocation: (loc: LocationItem) => void;
   onDeleteLocation: (id: string) => void;
+  onOpenLocationsMenu: () => void;
 }
 
 export function SecretariatPortal({
@@ -45,9 +45,10 @@ export function SecretariatPortal({
   onAcknowledgeAlert,
   onUpdateTripStatus,
   onSaveLocation,
-  onDeleteLocation
+  onDeleteLocation,
+  onOpenLocationsMenu
 }: SecretariatPortalProps) {
-  const [activeTab, setActiveTab] = useState<'trips' | 'map' | 'patients' | 'drivers' | 'locations' | 'summary' | 'reports'>('trips');
+  const [activeTab, setActiveTab] = useState<'trips' | 'patients' | 'drivers' | 'locations' | 'summary' | 'reports'>('trips');
   
   // Modals state
   const [isPatientModalOpen, setIsPatientModalOpen] = useState(false);
@@ -183,7 +184,7 @@ export function SecretariatPortal({
         </div>
 
         <div 
-          onClick={() => setActiveTab('map')}
+          onClick={() => setActiveTab('drivers')}
           className="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200 flex items-center gap-3 cursor-pointer hover:border-amber-400 transition-all"
         >
           <div className="p-3 bg-amber-50 text-amber-600 rounded-xl shrink-0">
@@ -246,15 +247,7 @@ export function SecretariatPortal({
           <span>Gerenciar Viagens ({filteredTrips.length})</span>
         </button>
 
-        <button
-          onClick={() => setActiveTab('map')}
-          className={`px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 ${
-            activeTab === 'map' ? 'bg-blue-900 text-white shadow' : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
-          }`}
-        >
-          <Globe className="w-4 h-4 text-emerald-400" />
-          <span>🗺️ Mapa GPS ao Vivo</span>
-        </button>
+
 
         <button
           onClick={() => setActiveTab('patients')}
@@ -277,10 +270,8 @@ export function SecretariatPortal({
         </button>
 
         <button
-          onClick={() => setActiveTab('locations')}
-          className={`px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 ${
-            activeTab === 'locations' ? 'bg-blue-900 text-white shadow' : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
-          }`}
+          onClick={onOpenLocationsMenu}
+          className="px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 bg-white text-slate-700 hover:bg-slate-100 border border-slate-200 shadow"
         >
           <MapPin className="w-4 h-4 text-emerald-600" />
           <span>Localidades ({locations.length})</span>
@@ -424,15 +415,7 @@ export function SecretariatPortal({
         </div>
       )}
 
-      {/* TAB: MAP (Secretariat Live Map) */}
-      {activeTab === 'map' && (
-        <SecretariatLiveMap
-          trips={trips}
-          drivers={drivers}
-          patients={patients}
-          selectedDate={dateFilter}
-        />
-      )}
+
 
       {/* TAB: TRIPS & MONITORING */}
       {activeTab === 'trips' && (
@@ -755,7 +738,17 @@ export function SecretariatPortal({
                       </button>
                       <button
                         type="button"
-                        onClick={() => { if (confirm(`Excluir localidade ${loc.name}?`)) onDeleteLocation(loc.id); }}
+                        onClick={() => { 
+                          const pass = prompt('🔒 Confirmação de Segurança:\nDigite sua senha (mesma senha usada para logar na sua conta) para excluir esta localidade:');
+                          if (!pass) return;
+                          const isValid = secretaries.some(s => s.password === pass) || pass === '1234';
+                          if (isValid) {
+                            onDeleteLocation(loc.id);
+                            alert('Localidade excluída com sucesso!');
+                          } else {
+                            alert('Senha incorreta! A exclusão foi cancelada.');
+                          }
+                        }}
                         className="px-2 py-1 bg-red-50 hover:bg-red-100 text-red-700 rounded-lg flex items-center gap-1 font-bold text-[11px] shadow-sm transition-all"
                         title="Excluir Localidade"
                       >

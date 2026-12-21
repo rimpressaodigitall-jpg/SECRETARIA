@@ -19,6 +19,8 @@ import { PatientPortal } from './components/PatientPortal';
 import { MaintenancePortal } from './components/MaintenancePortal';
 import { AuthGate } from './components/AuthGate';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import { SavedLocationsFullscreenMenu } from './components/SavedLocationsFullscreenMenu';
+import { LocationModal } from './components/Modals';
 import { playAlertChime } from './utils/audio';
 import { Volume2, VolumeX } from 'lucide-react';
 
@@ -83,6 +85,9 @@ export default function App() {
   const [authenticatedEntityId, setAuthenticatedEntityId] = useState<string | undefined>();
   const [maintenancePass, setMaintenancePass] = useState<string>(() => localStorage.getItem('inhapi_maintenance_pass') || '1234');
   const [mustChangeMaintenancePass, setMustChangeMaintenancePass] = useState<boolean>(() => localStorage.getItem('inhapi_maintenance_must_change') !== 'false');
+  const [isSavedLocationsMenuOpen, setIsSavedLocationsMenuOpen] = useState<boolean>(false);
+  const [isLocationModalOpen, setIsLocationModalOpen] = useState<boolean>(false);
+  const [locationToEdit, setLocationToEdit] = useState<LocationItem | null>(null);
 
   const soundEnabledRef = useRef<boolean>(soundEnabled);
   const previousAlertsCountRef = useRef<number>(0);
@@ -261,6 +266,33 @@ export default function App() {
       }
     }
   }, [patients]);
+
+  // Expose window.inhapiDeleteLocation for robust map point deletion with password verification
+  useEffect(() => {
+    (window as any).inhapiDeleteLocation = (locId: string) => {
+      const pass = prompt('🔒 Confirmação de Segurança:\nDigite sua senha (mesma senha usada para logar na sua conta) para excluir este ponto do mapa:');
+      if (!pass) return;
+      const isValid = secretaries.some(s => s.password === pass) || pass === maintenancePass;
+      if (isValid) {
+        handleDeleteLocation(locId);
+        alert('Ponto excluído com sucesso!');
+      } else {
+        alert('Senha incorreta! A exclusão foi cancelada.');
+      }
+    };
+
+    const handleDeleteMapLocation = (e: any) => {
+      const locId = e.detail;
+      if ((window as any).inhapiDeleteLocation) {
+        (window as any).inhapiDeleteLocation(locId);
+      }
+    };
+    window.addEventListener('inhapi_delete_location_map', handleDeleteMapLocation);
+    return () => {
+      delete (window as any).inhapiDeleteLocation;
+      window.removeEventListener('inhapi_delete_location_map', handleDeleteMapLocation);
+    };
+  }, [secretaries, maintenancePass]);
 
   // CRUD operations with optimistic local updates
   const handleSavePatient = async (patient: Patient) => {
@@ -540,7 +572,7 @@ export default function App() {
           />
         ) : (
           <>
-            <div className="max-w-7xl mx-auto px-4 pt-4 flex justify-end gap-2">
+            <div className="max-w-7xl mx-auto px-4 pt-4 flex items-center justify-end gap-2 flex-wrap">
               <button
                 onClick={() => setSoundEnabled(!soundEnabled)}
                 title={soundEnabled ? 'Som de alertas ativado' : 'Som de alertas silenciado'}
@@ -580,6 +612,7 @@ export default function App() {
                 onUpdateTripStatus={handleUpdateTripStatus}
                 onSaveLocation={handleSaveLocation}
                 onDeleteLocation={handleDeleteLocation}
+                onOpenLocationsMenu={() => setIsSavedLocationsMenuOpen(true)}
               />
             )}
 
@@ -594,6 +627,7 @@ export default function App() {
                 onSaveRoute={handleSaveRoute}
                 onSaveLocation={handleSaveLocation}
                 onDeleteLocation={handleDeleteLocation}
+                onOpenLocationsMenu={() => setIsSavedLocationsMenuOpen(true)}
               />
             )}
 
@@ -632,6 +666,28 @@ export default function App() {
       </footer>
 
       <OfflineIndicator />
+
+      <SavedLocationsFullscreenMenu
+        isOpen={isSavedLocationsMenuOpen}
+        onClose={() => setIsSavedLocationsMenuOpen(false)}
+        locations={locations}
+        onSaveLocation={handleSaveLocation}
+        onDeleteLocation={handleDeleteLocation}
+        secretaries={secretaries}
+        maintenancePass={maintenancePass}
+        onOpenLocationModal={(loc) => {
+          setLocationToEdit(loc || null);
+          setIsLocationModalOpen(true);
+        }}
+      />
+
+      <LocationModal
+        isOpen={isLocationModalOpen}
+        onClose={() => setIsLocationModalOpen(false)}
+        onSave={handleSaveLocation}
+        locations={locations}
+        locationToEdit={locationToEdit}
+      />
 
     </div>
   );

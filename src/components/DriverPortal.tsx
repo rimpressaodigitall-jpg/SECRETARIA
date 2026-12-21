@@ -1,13 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Truck, Users, MapPin, Calendar, Clock, Bell, CheckCircle2, Phone, Navigation, Globe, Plus, Edit3, Trash2 } from 'lucide-react';
 import { Driver, Trip, Patient, ReturnAlert, TripStatus, LocationItem } from '../types';
-import { DriverRoutePlannerMap } from './DriverRoutePlannerMap';
-import { SecretariatLiveMap } from './SecretariatLiveMap';
 import { PatientLinkShare } from './PatientLinkShare';
 import { LocationModal } from './Modals';
 import { db } from '../firebase';
 import { doc, setDoc } from 'firebase/firestore';
-import L from 'leaflet';
 
 interface DriverPortalProps {
   drivers: Driver[];
@@ -19,6 +16,7 @@ interface DriverPortalProps {
   onSaveRoute: (tripId: string, waypoints: Array<{ lat: number; lng: number; label: string }>, destLat?: number, destLng?: number) => void;
   onSaveLocation: (loc: LocationItem) => void;
   onDeleteLocation: (id: string) => void;
+  onOpenLocationsMenu: () => void;
   onLogout?: () => void;
 }
 
@@ -32,13 +30,14 @@ export function DriverPortal({
   onSaveRoute,
   onSaveLocation,
   onDeleteLocation,
+  onOpenLocationsMenu,
   onLogout
 }: DriverPortalProps) {
   const [selectedDriverId, setSelectedDriverId] = useState<string>(drivers[0]?.id || '');
   const [dateFilter, setDateFilter] = useState<string>(new Date().toISOString().split('T')[0]);
   const [planningTripId, setPlanningTripId] = useState<string | null>(null);
   const [updatingGps, setUpdatingGps] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'trips' | 'map' | 'locations'>('trips');
+  const [activeTab, setActiveTab] = useState<'trips' | 'locations'>('trips');
 
   useEffect(() => {
     const handleGotoTrips = () => setActiveTab('trips');
@@ -54,14 +53,28 @@ export function DriverPortal({
   const driverTrips = trips.filter(t => t.driverId === selectedDriverId && t.date === dateFilter);
   const driverAlerts = returnAlerts.filter(a => a.driverId === selectedDriverId && a.status === 'pending');
 
-  const mapRef = useRef<HTMLDivElement>(null);
-  const mapInstanceRef = useRef<L.Map | null>(null);
-  const [autoCenter, setAutoCenter] = useState(true);
+
   const [currentGpsPos, setCurrentGpsPos] = useState<{ lat: number; lng: number } | null>(null);
+  const [gpsAccuracy, setGpsAccuracy] = useState<number | null>(null);
+  const [gpsSpeed, setGpsSpeed] = useState<number | null>(null);
+  const [lastGpsUpdate, setLastGpsUpdate] = useState<string | null>(null);
+
+  const [realtimeTrackingEnabled, setRealtimeTrackingEnabled] = useState<boolean>(() => {
+    const saved = localStorage.getItem('inhapi_realtime_tracking');
+    return saved !== 'false';
+  });
+
+  useEffect(() => {
+    localStorage.setItem('inhapi_realtime_tracking', String(realtimeTrackingEnabled));
+  }, [realtimeTrackingEnabled]);
 
   const handleUpdateGpsNow = () => {
-    if (!navigator.geolocation || !activeDriver) {
-      alert('Geolocalização não suportada ou motorista não selecionado.');
+    if (!navigator.geolocation) {
+      alert('Geolocalização não é suportada pelo seu navegador/celular.');
+      return;
+    }
+    if (!activeDriver) {
+      alert('Selecione um motorista primeiro.');
       return;
     }
     setUpdatingGps(activeDriver.id);
@@ -69,39 +82,46 @@ export function DriverPortal({
       async (pos) => {
         const lat = pos.coords.latitude;
         const lng = pos.coords.longitude;
+        const acc = pos.coords.accuracy;
+        const spd = pos.coords.speed;
         setCurrentGpsPos({ lat, lng });
+        setGpsAccuracy(acc);
+        setGpsSpeed(spd);
+        setLastGpsUpdate(new Date().toLocaleTimeString());
         try {
           await setDoc(doc(db, 'drivers', activeDriver.id), { currentLat: lat, currentLng: lng }, { merge: true });
-          alert(`Localização GPS atualizada com sucesso!\nLat: ${lat.toFixed(4)}, Lng: ${lng.toFixed(4)}`);
+          alert(`🛰️ GPS Nativo LIGADO com sucesso!\nSua posição exata foi capturada:\nLat: ${lat.toFixed(5)}, Lng: ${lng.toFixed(5)}\nPrecisão do Celular: ${Math.round(acc)} metros`);
         } catch (e) {
           console.error(e);
-          alert('Erro ao atualizar localização no banco de dados.');
+          alert('Erro ao sincronizar localização GPS com o servidor.');
         } finally {
           setUpdatingGps(null);
         }
       },
       (err) => {
         console.error(err);
-        alert('Erro ao obter GPS do celular. Verifique as permissões de localização.');
+        alert('⚠️ Não foi possível ligar o GPS nativo.\nPor favor, certifique-se de que:\n1. O GPS/Localização do seu celular está LIGADO.\n2. Você permitiu o acesso à localização para este aplicativo no navegador.');
         setUpdatingGps(null);
       },
-      { enableHighAccuracy: true, timeout: 10000 }
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
     );
   };
 
-  // Continuous background GPS telemetry push to Firestore for active driver
+  // Continuous background GPS telemetry push to Firestore for active driver (when enabled)
   useEffect(() => {
-    if (!navigator.geolocation || !activeDriver) return;
+    if (!navigator.geolocation || !activeDriver || !realtimeTrackingEnabled) return;
     const watchId = navigator.geolocation.watchPosition(
       async (position) => {
         const lat = position.coords.latitude;
         const lng = position.coords.longitude;
+        const acc = position.coords.accuracy;
+        const spd = position.coords.speed;
         setCurrentGpsPos({ lat, lng });
+        setGpsAccuracy(acc);
+        setGpsSpeed(spd);
+        setLastGpsUpdate(new Date().toLocaleTimeString());
         try {
           await setDoc(doc(db, 'drivers', activeDriver.id), { currentLat: lat, currentLng: lng }, { merge: true });
-          if (mapInstanceRef.current && autoCenter) {
-            mapInstanceRef.current.setView([lat, lng], 14);
-          }
         } catch (e) {
           console.warn('DriverPortal GPS telemetry update warning:', e);
         }
@@ -112,46 +132,10 @@ export function DriverPortal({
     return () => {
       navigator.geolocation.clearWatch(watchId);
     };
-  }, [activeDriver?.id, autoCenter]);
-
-  const [mapTheme, setMapTheme] = useState<'light' | 'dark'>('light');
-  const [searchQuery, setSearchQuery] = useState('');
-  const tileLayerRef = useRef<L.TileLayer | null>(null);
-  const gpsMarkerRef = useRef<L.Marker | null>(null);
-
-  // Cleanup map when leaving map tab to prevent DOM artifacts
-  useEffect(() => {
-    if (activeTab !== 'map') {
-      if (mapInstanceRef.current) {
-        mapInstanceRef.current.remove();
-        mapInstanceRef.current = null;
-        tileLayerRef.current = null;
-      }
-    }
-  }, [activeTab]);
-
-  const isMapActive = activeTab === 'map';
-
-  if (isMapActive) {
-    return (
-      <div className="max-w-7xl mx-auto px-2 sm:px-4 py-3 sm:py-5 space-y-4 font-['Inter',sans-serif]">
-        <SecretariatLiveMap
-          trips={trips}
-          drivers={drivers}
-          patients={patients}
-          selectedDate={dateFilter}
-          onBack={() => setActiveTab('trips')}
-        />
-      </div>
-    );
-  }
-
+  }, [activeDriver?.id, realtimeTrackingEnabled]);
 
   return (
     <div className="max-w-7xl mx-auto px-2 sm:px-4 py-3 sm:py-5 space-y-4 font-['Inter',sans-serif]">
-      
-
-
       {/* Driver Select & Shift Bar (Optimized for small mobile) */}
       <div className="bg-gradient-to-r from-amber-500 to-orange-600 text-slate-900 rounded-2xl p-3.5 shadow-md flex flex-col sm:flex-row items-center justify-between gap-3">
         <div className="flex items-center gap-3 w-full sm:w-auto">
@@ -215,38 +199,25 @@ export function DriverPortal({
 
 
       {/* Driver Navigation Tabs */}
-      <div className="grid grid-cols-3 gap-1.5 w-full">
+      <div className="grid grid-cols-2 gap-2 w-full">
         <button
           onClick={() => setActiveTab('trips')}
-          className={`px-2 py-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center justify-center gap-1 ${
+          className={`px-3 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
             activeTab === 'trips' ? 'bg-amber-600 text-white shadow' : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
           }`}
         >
-          <Calendar className="w-3.5 h-3.5 shrink-0" />
-          <span className="truncate">Fila ({driverTrips.length})</span>
+          <Calendar className="w-4 h-4 shrink-0" />
+          <span className="truncate">Fila de Viagens ({driverTrips.length})</span>
         </button>
 
         <button
-          onClick={() => setActiveTab('map')}
-          className={`px-2 py-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center justify-center gap-1 ${
-            (activeTab as string) === 'map' ? 'bg-amber-600 text-white shadow' : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
-          }`}
+          onClick={onOpenLocationsMenu}
+          className="px-3 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 bg-white text-slate-700 hover:bg-slate-100 border border-slate-200 shadow"
         >
-          <Globe className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-          <span className="truncate">Mapa GPS</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('locations')}
-          className={`px-2 py-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center justify-center gap-1 ${
-            activeTab === 'locations' ? 'bg-amber-600 text-white shadow' : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
-          }`}
-        >
-          <MapPin className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-          <span className="truncate">Locais ({locations.length})</span>
+          <MapPin className="w-4 h-4 text-amber-600 shrink-0" />
+          <span className="truncate">Locais Salvos ({locations.length})</span>
         </button>
       </div>
-
 
 
       {/* TAB: LOCATIONS MANAGEMENT */}
@@ -368,31 +339,7 @@ export function DriverPortal({
                       </div>
                     </div>
 
-                    {/* Route Planner toggle button */}
-                    <div className="flex items-center justify-between bg-slate-50 p-3 rounded-xl border border-slate-100">
-                      <div className="text-xs text-slate-700 font-semibold flex items-center gap-1.5">
-                        <Navigation className="w-4 h-4 text-emerald-600" />
-                        <span>Planejador de Rota Otimizada & Combustível</span>
-                      </div>
-                      <button
-                        onClick={() => setPlanningTripId(trip.id)}
-                        className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-bold shadow transition-all flex items-center gap-1.5"
-                      >
-                        <span>🧭 Abrir GPS Tela Cheia</span>
-                      </button>
-                    </div>
 
-                    {/* Fullscreen Route Planner Modal / Overlay */}
-                    {isPlanning && (
-                      <DriverRoutePlannerMap
-                        trip={trip}
-                        driver={activeDriver}
-                        patients={patients}
-                        locations={locations}
-                        onSaveRoute={onSaveRoute}
-                        onClose={() => setPlanningTripId(null)}
-                      />
-                    )}
 
                     {/* Passengers Queue */}
                     <div>

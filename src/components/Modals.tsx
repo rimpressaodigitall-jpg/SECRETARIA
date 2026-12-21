@@ -846,6 +846,7 @@ export function LocationModal({ isOpen, onClose, onSave, locations, locationToEd
       lng: -37.7680
     }
   );
+  const [isCapturingGps, setIsCapturingGps] = useState(false);
 
   const defaultTypes = ['Partida', 'Ponto de Apoio', 'Destino', 'Clínica', 'Posto de Saúde', 'Residência / Sítio', 'Laboratório'];
   const allTypes = Array.from(new Set([...defaultTypes, ...(locations || []).map(l => l.type), formData.type]));
@@ -862,21 +863,51 @@ export function LocationModal({ isOpen, onClose, onSave, locations, locationToEd
         lat: -9.3245,
         lng: -37.7680
       });
-      if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition(
-          (pos) => {
-            setFormData(prev => ({
-              ...prev,
-              lat: pos.coords.latitude,
-              lng: pos.coords.longitude
-            }));
-          },
-          (err) => console.warn('Geolocation error in LocationModal:', err),
-          { enableHighAccuracy: true, timeout: 10000 }
-        );
-      }
     }
   }, [locationToEdit, isOpen]);
+
+  const handleCaptureGps = () => {
+    if (!navigator.geolocation) {
+      alert('Geolocalização não suportada pelo navegador.');
+      return;
+    }
+    setIsCapturingGps(true);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        setFormData(prev => ({ ...prev, lat, lng }));
+
+        try {
+          const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`, {
+            headers: { 'Accept-Language': 'pt-BR' }
+          });
+          const data = await res.json();
+          if (data && data.display_name) {
+            setFormData(prev => ({
+              ...prev,
+              lat,
+              lng,
+              address: data.display_name
+            }));
+            alert(`🛰️ GPS Capturado e Endereço Preenchido!\nLat: ${lat.toFixed(5)}, Lng: ${lng.toFixed(5)}`);
+          } else {
+            alert(`🛰️ GPS Capturado com Sucesso!\nLat: ${lat.toFixed(5)}, Lng: ${lng.toFixed(5)}`);
+          }
+        } catch (e) {
+          alert(`🛰️ GPS Capturado com Sucesso!\nLat: ${lat.toFixed(5)}, Lng: ${lng.toFixed(5)}`);
+        } finally {
+          setIsCapturingGps(false);
+        }
+      },
+      (err) => {
+        console.warn(err);
+        alert('⚠️ Erro ao obter GPS do celular. Verifique se a localização está ativada.');
+        setIsCapturingGps(false);
+      },
+      { enableHighAccuracy: true, timeout: 15000 }
+    );
+  };
 
   if (!isOpen) return null;
 
@@ -887,7 +918,7 @@ export function LocationModal({ isOpen, onClose, onSave, locations, locationToEd
   };
 
   return (
-    <div className="fixed inset-0 z-[90] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div className="fixed inset-0 z-[150] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
       <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-100 my-8">
         <div className="bg-blue-900 text-white px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -900,6 +931,21 @@ export function LocationModal({ isOpen, onClose, onSave, locations, locationToEd
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
+          <div className="bg-blue-50 border border-blue-200 p-3.5 rounded-xl flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div>
+              <p className="font-bold text-xs text-blue-900">Preenchimento Automático por GPS</p>
+              <p className="text-[11px] text-blue-700">Clique para capturar a localização exata e preencher o endereço.</p>
+            </div>
+            <button
+              type="button"
+              onClick={handleCaptureGps}
+              disabled={isCapturingGps}
+              className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow shrink-0 flex items-center gap-1.5 w-full sm:w-auto justify-center"
+            >
+              <span>{isCapturingGps ? '🛰️ Capturando...' : '🛰️ Usar meu GPS Atual'}</span>
+            </button>
+          </div>
+
           <div>
             <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">Nome da Localidade *</label>
             <input
