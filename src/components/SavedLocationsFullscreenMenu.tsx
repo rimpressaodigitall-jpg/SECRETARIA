@@ -77,13 +77,27 @@ export function SavedLocationsFullscreenMenu({
           </div>
         </div>
 
-        <button
-          onClick={() => onOpenLocationModal(null)}
-          className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-bold shadow flex items-center gap-1.5 shrink-0 w-full sm:w-auto justify-center"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Nova Localidade</span>
-        </button>
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <button
+            onClick={() => {
+              if (confirm('Deseja limpar todos os dados locais e cache deste aplicativo?')) {
+                localStorage.clear();
+                window.location.reload();
+              }
+            }}
+            className="bg-red-600/30 hover:bg-red-600/50 text-red-200 border border-red-500/30 px-3 py-2 rounded-xl text-xs font-bold shadow flex items-center gap-1.5 shrink-0 justify-center"
+            title="Limpar todos os dados locais salvos"
+          >
+            <span>🧹 Limpar Cache</span>
+          </button>
+          <button
+            onClick={() => onOpenLocationModal(null)}
+            className="flex-1 sm:flex-initial bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-bold shadow flex items-center gap-1.5 justify-center"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Nova Localidade</span>
+          </button>
+        </div>
       </div>
 
       {/* Search & Content Area */}

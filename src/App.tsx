@@ -24,11 +24,7 @@ import { LocationModal } from './components/Modals';
 import { playAlertChime } from './utils/audio';
 import { Volume2, VolumeX } from 'lucide-react';
 
-const INITIAL_LOCATIONS: LocationItem[] = [
-  { id: 'loc-1', name: 'Inhapi - Sede (SMS)', type: 'Partida', address: 'Centro, Inhapi - AL', lat: -9.3245, lng: -37.7680 },
-  { id: 'loc-2', name: 'Ponto de Apoio (Base TFD)', type: 'Ponto de Apoio', address: 'Base Central TFD', lat: -9.5715, lng: -36.7820 },
-  { id: 'loc-3', name: 'Hospital Universitário - Maceió', type: 'Destino', address: 'Maceió - AL', lat: -9.6658, lng: -35.7350 }
-];
+const INITIAL_LOCATIONS: LocationItem[] = [];
 
 export default function App() {
   const [currentRole, setCurrentRole] = useState<UserRole>('secretary');
@@ -182,12 +178,7 @@ export default function App() {
           }
         }
 
-        const locSnap = await getDocs(collection(db, 'locations'));
-        if (locSnap.empty) {
-          for (const l of INITIAL_LOCATIONS) {
-            await setDoc(doc(db, 'locations', l.id), sanitizeForFirestore(l));
-          }
-        }
+
 
         await setDoc(doc(db, 'settings', 'seeded'), { initialized: true, seededAt: new Date().toISOString() });
         setDbError(null);
