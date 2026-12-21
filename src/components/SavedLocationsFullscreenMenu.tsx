@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { LocationItem, SecretariatUser } from '../types';
+import { LocationItem, SecretariatUser, Driver } from '../types';
 import { Navigation, Plus, Edit3, Trash2, ArrowLeft, Search } from 'lucide-react';
 
 interface SavedLocationsFullscreenMenuProps {
@@ -9,6 +9,7 @@ interface SavedLocationsFullscreenMenuProps {
   onSaveLocation: (loc: LocationItem) => void;
   onDeleteLocation: (id: string) => void;
   secretaries: SecretariatUser[];
+  drivers: Driver[];
   maintenancePass: string;
   onOpenLocationModal: (loc?: LocationItem | null) => void;
 }
@@ -19,6 +20,7 @@ export function SavedLocationsFullscreenMenu({
   locations,
   onDeleteLocation,
   secretaries,
+  drivers,
   maintenancePass,
   onOpenLocationModal
 }: SavedLocationsFullscreenMenuProps) {
@@ -38,14 +40,20 @@ export function SavedLocationsFullscreenMenu({
   };
 
   const handleDeleteWithPassword = (loc: LocationItem) => {
-    const pass = prompt(`🔒 Confirmação de Segurança:\nDigite sua senha (mesma senha usada para logar na sua conta) para excluir "${loc.name}":`);
+    const pass = prompt(`🔒 Confirmação de Segurança:\nDigite sua senha ou CPF (mesma credencial usada para logar na sua conta) para excluir "${loc.name}":`);
     if (!pass) return;
-    const isValid = secretaries.some(s => s.password === pass) || pass === maintenancePass || pass === '1234';
+    const cleanPass = pass.trim();
+    const isValid = 
+      secretaries.some(s => s.password === cleanPass || s.cpf?.trim() === cleanPass) ||
+      drivers.some(d => d.cpf?.trim() === cleanPass) ||
+      cleanPass === maintenancePass || 
+      cleanPass === '1234';
+
     if (isValid) {
       onDeleteLocation(loc.id);
       alert('Localidade excluída com sucesso!');
     } else {
-      alert('Senha incorreta! A exclusão foi cancelada.');
+      alert('Senha ou CPF incorreto! A exclusão foi cancelada.');
     }
   };
 

@@ -711,6 +711,7 @@ export default function App() {
         onSaveLocation={handleSaveLocation}
         onDeleteLocation={handleDeleteLocation}
         secretaries={secretaries}
+        drivers={drivers}
         maintenancePass={maintenancePass}
         onOpenLocationModal={(loc) => {
           setLocationToEdit(loc || null);
