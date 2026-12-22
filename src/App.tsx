@@ -100,6 +100,54 @@ export default function App() {
     }
   }, [patients]);
 
+  // Real-time Supabase sync effect for all tables between driver and secretary
+  useEffect(() => {
+    const fetchAllFromSupabase = async () => {
+      try {
+        const [locRes, patRes, drvRes, tripRes, alertRes, secRes] = await Promise.all([
+          supabase.from('locations').select('*'),
+          supabase.from('patients').select('*'),
+          supabase.from('drivers').select('*'),
+          supabase.from('trips').select('*'),
+          supabase.from('return_alerts').select('*'),
+          supabase.from('secretaries').select('*')
+        ]);
+
+        if (!locRes.error && locRes.data && Array.isArray(locRes.data) && locRes.data.length > 0) {
+          setLocations(locRes.data.map((l: any) => ({
+            id: l.id,
+            name: l.name,
+            type: l.type,
+            address: l.address,
+            lat: l.lat,
+            lng: l.lng
+          })));
+        }
+        if (!patRes.error && patRes.data && Array.isArray(patRes.data) && patRes.data.length > 0) {
+          setPatients(patRes.data);
+        }
+        if (!drvRes.error && drvRes.data && Array.isArray(drvRes.data) && drvRes.data.length > 0) {
+          setDrivers(drvRes.data);
+        }
+        if (!tripRes.error && tripRes.data && Array.isArray(tripRes.data) && tripRes.data.length > 0) {
+          setTrips(tripRes.data);
+        }
+        if (!alertRes.error && alertRes.data && Array.isArray(alertRes.data) && alertRes.data.length > 0) {
+          setReturnAlerts(alertRes.data);
+        }
+        if (!secRes.error && secRes.data && Array.isArray(secRes.data) && secRes.data.length > 0) {
+          setSecretaries(secRes.data);
+        }
+      } catch (e) {
+        console.warn('Supabase sync poll warning:', e);
+      }
+    };
+
+    fetchAllFromSupabase();
+    const interval = setInterval(fetchAllFromSupabase, 3000);
+    return () => clearInterval(interval);
+  }, []);
+
   // Expose window.inhapiDeleteLocation for robust map point deletion with password verification
   useEffect(() => {
     (window as any).inhapiDeleteLocation = (locId: string) => {

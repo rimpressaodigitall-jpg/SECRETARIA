@@ -453,12 +453,21 @@ export function MaintenancePortal({
 
       {/* TAB 6: SUPABASE CONFIG */}
       {activeTab === 'supabase' && (
-        <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200 max-w-lg mx-auto space-y-4 text-xs">
+        <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200 max-w-2xl mx-auto space-y-4 text-xs">
           <div className="flex items-center gap-2 border-b pb-3">
             <Database className="w-5 h-5 text-emerald-600" />
-            <h3 className="font-bold text-slate-900 text-sm">Configuração do Supabase</h3>
+            <h3 className="font-bold text-slate-900 text-sm">Configuração do Supabase & Sincronização em Tempo Real</h3>
           </div>
-          <p className="text-slate-500">Insira a URL e a Chave Anon/Public do seu projeto Supabase para conectar o sistema.</p>
+
+          <div className="bg-blue-50 border border-blue-200 p-3 rounded-xl space-y-2 text-blue-900">
+            <p className="font-bold">📍 Onde encontrar sua URL e Chave Pública (Anon) no Supabase:</p>
+            <ol className="list-decimal pl-4 space-icon space-y-1">
+              <li>Acesse o painel do seu projeto em <a href="https://supabase.com" target="_blank" rel="noreferrer" className="underline font-bold text-blue-700">supabase.com</a>.</li>
+              <li>No canto inferior esquerdo, clique em <b>Project Settings</b> (ícone de engrenagem) e depois em <b>API</b>.</li>
+              <li>Copie a <b>Project URL</b> e cole no campo abaixo.</li>
+              <li>Copie a chave <b>anon / public</b> (Project API keys) e cole no campo de Chave Pública.</li>
+            </ol>
+          </div>
 
           <form onSubmit={handleSaveSupabaseConfig} className="space-y-3">
             <div>
@@ -507,6 +516,19 @@ export function MaintenancePortal({
               </div>
             )}
           </form>
+
+          <div className="border-t pt-3 space-y-2">
+            <p className="font-bold text-slate-800">🛠️ Como configurar o Banco de Dados (Tabelas)</p>
+            <p className="text-slate-500">No seu painel Supabase, vá em <b>SQL Editor</b> e execute o script abaixo para criar todas as tabelas necessárias para o sincronismo entre motoristas e secretários:</p>
+            <div className="bg-slate-900 text-emerald-400 p-3 rounded-xl font-mono text-[10px] overflow-x-auto max-h-48">
+              {`create table if not exists locations (id text primary key, name text not null, type text, address text, lat double precision, lng double precision);
+create table if not exists drivers (id text primary key, name text not null, phone text, vehicle text, license_plate text, cpf text);
+create table if not exists trips (id text primary key, patient_id text, patient_name text, destination text, destination_lat double precision, destination_lng double precision, departure_location text, intermediate_stop text, specialty_or_reason text, date text, time text, driver_id text, status text, route_waypoints jsonb);
+create table if not exists patients (id text primary key, full_name text not null, cpf text, phone text, address jsonb);
+create table if not exists secretaries (id text primary key, name text not null, cpf text, email text, password text, must_change_password boolean, role_title text);
+create table if not exists return_alerts (id text primary key, patient_id text, patient_name text, driver_id text, trip_id text, status text);`}
+            </div>
+          </div>
         </div>
       )}
 
