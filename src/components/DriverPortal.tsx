@@ -3,8 +3,7 @@ import { Truck, Users, MapPin, Calendar, Clock, Bell, CheckCircle2, Phone, Navig
 import { Driver, Trip, Patient, ReturnAlert, TripStatus, LocationItem } from '../types';
 import { PatientLinkShare } from './PatientLinkShare';
 import { LocationModal } from './Modals';
-import { db } from '../firebase';
-import { doc, setDoc } from 'firebase/firestore';
+import { supabase } from '../supabase';
 
 interface DriverPortalProps {
   drivers: Driver[];
@@ -89,7 +88,7 @@ export function DriverPortal({
         setGpsSpeed(spd);
         setLastGpsUpdate(new Date().toLocaleTimeString());
         try {
-          await setDoc(doc(db, 'drivers', activeDriver.id), { currentLat: lat, currentLng: lng }, { merge: true });
+          await supabase.from('drivers').update({ current_lat: lat, current_lng: lng }).eq('id', activeDriver.id);
           alert(`🛰️ GPS Nativo LIGADO com sucesso!\nSua posição exata foi capturada:\nLat: ${lat.toFixed(5)}, Lng: ${lng.toFixed(5)}\nPrecisão do Celular: ${Math.round(acc)} metros`);
         } catch (e) {
           console.error(e);
@@ -107,7 +106,7 @@ export function DriverPortal({
     );
   };
 
-  // Continuous background GPS telemetry push to Firestore for active driver (when enabled)
+  // Continuous background GPS telemetry push to Supabase for active driver (when enabled)
   useEffect(() => {
     if (!navigator.geolocation || !activeDriver || !realtimeTrackingEnabled) return;
     const watchId = navigator.geolocation.watchPosition(
@@ -121,7 +120,7 @@ export function DriverPortal({
         setGpsSpeed(spd);
         setLastGpsUpdate(new Date().toLocaleTimeString());
         try {
-          await setDoc(doc(db, 'drivers', activeDriver.id), { currentLat: lat, currentLng: lng }, { merge: true });
+          await supabase.from('drivers').update({ current_lat: lat, current_lng: lng }).eq('id', activeDriver.id);
         } catch (e) {
           console.warn('DriverPortal GPS telemetry update warning:', e);
         }

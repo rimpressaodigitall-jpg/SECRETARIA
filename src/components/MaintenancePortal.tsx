@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
-import { Wrench, Shield, Key, Plus, Trash2, CheckCircle2, User, Users, Lock } from 'lucide-react';
+import { Wrench, Shield, Key, Plus, Trash2, CheckCircle2, User, Users, Lock, Database } from 'lucide-react';
 import { SecretariatUser, Driver, Patient } from '../types';
-import { saveMaintenancePasswordToFirestore } from '../firebase';
 
 interface MaintenancePortalProps {
   secretaries: SecretariatUser[];
@@ -24,7 +23,7 @@ export function MaintenancePortal({
   onDeletePatient,
   onResetPassword
 }: MaintenancePortalProps) {
-  const [activeTab, setActiveTab] = useState<'secretaries' | 'drivers' | 'patients' | 'newSec' | 'security'>('secretaries');
+  const [activeTab, setActiveTab] = useState<'secretaries' | 'drivers' | 'patients' | 'newSec' | 'security' | 'supabase'>('secretaries');
 
   // New Secretary Form
   const [newSecName, setNewSecName] = useState('');
@@ -39,6 +38,11 @@ export function MaintenancePortal({
 
   // Maintenance own password change state
   const [newMasterPass, setNewMasterPass] = useState('');
+
+  // Supabase config state
+  const [supabaseUrlInput, setSupabaseUrlInput] = useState(() => localStorage.getItem('inhapi_supabase_url') || '');
+  const [supabaseKeyInput, setSupabaseKeyInput] = useState(() => localStorage.getItem('inhapi_supabase_key') || '');
+  const [supabaseTestStatus, setSupabaseTestStatus] = useState<string | null>(null);
 
   const handleCreateSecretary = (e: React.FormEvent) => {
     e.preventDefault();
@@ -71,7 +75,7 @@ export function MaintenancePortal({
     setTimeout(() => setSuccessMsg(''), 3000);
   };
 
-  const handleSaveMasterPass = async (e: React.FormEvent) => {
+  const handleSaveMasterPass = (e: React.FormEvent) => {
     e.preventDefault();
     if (newMasterPass.length < 4) {
       setSuccessMsg('A nova senha deve ter pelo menos 4 caracteres.');
@@ -79,14 +83,32 @@ export function MaintenancePortal({
     }
     localStorage.setItem('inhapi_maintenance_pass', newMasterPass);
     localStorage.setItem('inhapi_maintenance_must_change', 'false');
-    try {
-      await saveMaintenancePasswordToFirestore(newMasterPass);
-    } catch (err) {
-      console.warn('Erro ao salvar senha de manutenção no Firestore:', err);
-    }
     setNewMasterPass('');
-    setSuccessMsg('Senha de manutenção alterada e salva no Firebase com sucesso!');
+    setSuccessMsg('Senha de manutenção alterada com sucesso!');
     setTimeout(() => setSuccessMsg(''), 4000);
+  };
+
+  const handleSaveSupabaseConfig = (e: React.FormEvent) => {
+    e.preventDefault();
+    localStorage.setItem('inhapi_supabase_url', supabaseUrlInput.trim());
+    localStorage.setItem('inhapi_supabase_key', supabaseKeyInput.trim());
+    setSuccessMsg('Credenciais do Supabase salvas com sucesso! Recarregue a página.');
+    setTimeout(() => setSuccessMsg(''), 4000);
+  };
+
+  const handleTestSupabase = async () => {
+    try {
+      const res = await fetch(`${supabaseUrlInput.trim()}/rest/v1/`, {
+        headers: { apikey: supabaseKeyInput.trim(), Authorization: `Bearer ${supabaseKeyInput.trim()}` }
+      });
+      if (res.ok || res.status === 200 || res.status === 404) {
+        setSupabaseTestStatus('✅ Conexão com Supabase bem-sucedida!');
+      } else {
+        setSupabaseTestStatus(`⚠️ Resposta do Supabase: Status ${res.status}`);
+      }
+    } catch (e: any) {
+      setSupabaseTestStatus(`❌ Erro de conexão: ${e.message || String(e)}`);
+    }
   };
 
   const confirmAndDeleteSec = (id: string, name: string) => {
@@ -201,6 +223,16 @@ export function MaintenancePortal({
         >
           <Key className="w-3.5 h-3.5 text-amber-400" />
           <span>Senha Master</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('supabase')}
+          className={`px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 ${
+            activeTab === 'supabase' ? 'bg-blue-900 text-white shadow' : 'bg-white text-slate-600 border hover:bg-slate-50'
+          }`}
+        >
+          <Database className="w-3.5 h-3.5 text-emerald-500" />
+          <span>Supabase</span>
         </button>
       </div>
 
@@ -415,6 +447,65 @@ export function MaintenancePortal({
               <Key className="w-4 h-4" />
               <span>Salvar Senha de Manutenção</span>
             </button>
+          </form>
+        </div>
+      )}
+
+      {/* TAB 6: SUPABASE CONFIG */}
+      {activeTab === 'supabase' && (
+        <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200 max-w-lg mx-auto space-y-4 text-xs">
+          <div className="flex items-center gap-2 border-b pb-3">
+            <Database className="w-5 h-5 text-emerald-600" />
+            <h3 className="font-bold text-slate-900 text-sm">Configuração do Supabase</h3>
+          </div>
+          <p className="text-slate-500">Insira a URL e a Chave Anon/Public do seu projeto Supabase para conectar o sistema.</p>
+
+          <form onSubmit={handleSaveSupabaseConfig} className="space-y-3">
+            <div>
+              <label className="block font-semibold text-slate-700 uppercase mb-1">Supabase Project URL *</label>
+              <input
+                type="text"
+                required
+                value={supabaseUrlInput}
+                onChange={e => setSupabaseUrlInput(e.target.value)}
+                placeholder="https://xyzproject.supabase.co"
+                className="w-full px-3 py-2 border rounded-xl text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none font-mono"
+              />
+            </div>
+
+            <div>
+              <label className="block font-semibold text-slate-700 uppercase mb-1">Supabase Anon / Public Key *</label>
+              <input
+                type="password"
+                required
+                value={supabaseKeyInput}
+                onChange={e => setSupabaseKeyInput(e.target.value)}
+                placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                className="w-full px-3 py-2 border rounded-xl text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none font-mono"
+              />
+            </div>
+
+            <div className="flex items-center gap-2 pt-2">
+              <button
+                type="submit"
+                className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl font-bold text-xs shadow"
+              >
+                Salvar Credenciais do Supabase
+              </button>
+              <button
+                type="button"
+                onClick={handleTestSupabase}
+                className="bg-slate-800 hover:bg-slate-700 text-white px-4 py-2.5 rounded-xl font-bold text-xs shadow"
+              >
+                Testar Conexão
+              </button>
+            </div>
+
+            {supabaseTestStatus && (
+              <div className="p-3 bg-slate-50 border rounded-xl text-xs font-semibold text-center">
+                {supabaseTestStatus}
+              </div>
+            )}
           </form>
         </div>
       )}

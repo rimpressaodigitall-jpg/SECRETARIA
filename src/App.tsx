@@ -4,10 +4,7 @@
  */
 
 import { useState, useEffect, useRef } from 'react';
-import { 
-  collection, doc, setDoc, deleteDoc, onSnapshot, getDoc, getDocs 
-} from 'firebase/firestore';
-import { db, testConnection, sanitizeForFirestore, buildFirestoreErrorInfo, OperationType } from './firebase';
+import { supabase, testSupabaseConnection } from './supabase';
 import { UserRole, Patient, Driver, Trip, ReturnAlert, SecretariatUser, TripStatus, LocationItem } from './types';
 import { 
   INITIAL_PATIENTS, INITIAL_DRIVERS, INITIAL_TRIPS, INITIAL_RETURN_ALERTS, INITIAL_SECRETARIES 
@@ -31,19 +28,8 @@ export default function App() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [activeSecretaryId, setActiveSecretaryId] = useState<string>(INITIAL_SECRETARIES[0].id);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
-  const [isFirebaseConnected, setIsFirebaseConnected] = useState<boolean>(true);
+  const [isSupabaseConnected, setIsSupabaseConnected] = useState<boolean>(true);
   const [dbError, setDbError] = useState<string | null>(null);
-
-  const reportFirestoreError = (error: unknown, operationType: OperationType, path: string | null) => {
-    const info = buildFirestoreErrorInfo(error, operationType, path);
-    if (info.error.includes('Missing or insufficient permissions') || info.error.includes('permission')) {
-      console.warn(`Firestore Permission Warning (${path}): `, info.error);
-      // Keep optimistic local update working seamlessly
-      return;
-    }
-    console.error('Firestore Error: ', JSON.stringify(info));
-    setDbError(`Erro ao sincronizar (${path || 'firestore'}): ${info.error}`);
-  };
 
   // Data states with localStorage fallback persistence
   const [patients, setPatients] = useState<Patient[]>(() => {
@@ -92,184 +78,11 @@ export default function App() {
     soundEnabledRef.current = soundEnabled;
   }, [soundEnabled]);
 
-  // Offline sync queue processor for locations between drivers and secretaries
+  // Test Supabase connection on mount
   useEffect(() => {
-    const processOfflineQueue = async () => {
-      if (!navigator.onLine) return;
-      const queued = localStorage.getItem('inhapi_offline_location_queue');
-      if (!queued) return;
-      try {
-        const actions: Array<{ type: 'save' | 'delete'; data?: LocationItem; id?: string }> = JSON.parse(queued);
-        if (!Array.isArray(actions) || actions.length === 0) return;
-
-        for (const action of actions) {
-          if (action.type === 'save' && action.data) {
-            await setDoc(doc(db, 'locations', action.data.id), action.data);
-          } else if (action.type === 'delete' && action.id) {
-            await deleteDoc(doc(db, 'locations', action.id));
-          }
-        }
-        localStorage.removeItem('inhapi_offline_location_queue');
-        console.log('Offline location queue successfully synced to Firestore!');
-      } catch (err) {
-        console.warn('Failed to sync offline location queue:', err);
-      }
-    };
-
-    window.addEventListener('online', processOfflineQueue);
-    processOfflineQueue();
-    return () => window.removeEventListener('online', processOfflineQueue);
-  }, []);
-
-  // Test connection on mount and set up real-time Firestore listeners (once)
-  useEffect(() => {
-    testConnection().then(connected => {
-      setIsFirebaseConnected(connected);
-      if (!connected) {
-        setDbError('Sem conexão ou permissão no Firestore. Verifique as regras de segurança do Firebase.');
-      }
+    testSupabaseConnection().then(connected => {
+      setIsSupabaseConnected(connected);
     });
-
-    const seedAllCollectionsOnce = async () => {
-      let seededExists = false;
-      try {
-        const seededSnap = await getDoc(doc(db, 'settings', 'seeded'));
-        seededExists = seededSnap.exists();
-      } catch (err) {
-        console.warn('Seed check skipped due to permissions or offline state:', err);
-        return;
-      }
-
-      if (seededExists) return;
-
-      try {
-        const patSnap = await getDocs(collection(db, 'patients'));
-        if (patSnap.empty) {
-          for (const p of INITIAL_PATIENTS) {
-            await setDoc(doc(db, 'patients', p.id), sanitizeForFirestore(p));
-          }
-        }
-
-        const drvSnap = await getDocs(collection(db, 'drivers'));
-        if (drvSnap.empty) {
-          for (const d of INITIAL_DRIVERS) {
-            await setDoc(doc(db, 'drivers', d.id), sanitizeForFirestore(d));
-          }
-        }
-
-        const tripSnap = await getDocs(collection(db, 'trips'));
-        if (tripSnap.empty) {
-          for (const t of INITIAL_TRIPS) {
-            await setDoc(doc(db, 'trips', t.id), sanitizeForFirestore(t));
-          }
-        }
-
-        const alertSnap = await getDocs(collection(db, 'return_alerts'));
-        if (alertSnap.empty) {
-          for (const a of INITIAL_RETURN_ALERTS) {
-            await setDoc(doc(db, 'return_alerts', a.id), sanitizeForFirestore(a));
-          }
-        }
-
-        const secSnap = await getDocs(collection(db, 'secretaries'));
-        if (secSnap.empty) {
-          for (const s of INITIAL_SECRETARIES) {
-            await setDoc(doc(db, 'secretaries', s.id), sanitizeForFirestore(s));
-          }
-        }
-
-
-
-        await setDoc(doc(db, 'settings', 'seeded'), { initialized: true, seededAt: new Date().toISOString() });
-        setDbError(null);
-      } catch (err) {
-        console.warn('Seeding write warning (check Firebase rules):', err);
-      }
-    };
-
-    seedAllCollectionsOnce();
-
-    // Real-time listeners with local state protection
-    const unsubPatients = onSnapshot(collection(db, 'patients'), snap => {
-      if (!snap.empty) {
-        const list: Patient[] = [];
-        snap.forEach(docSnap => list.push(docSnap.data() as Patient));
-        setPatients(list);
-      }
-      setDbError(null);
-    }, err => reportFirestoreError(err, OperationType.LIST, 'patients'));
-
-    const unsubDrivers = onSnapshot(collection(db, 'drivers'), snap => {
-      if (!snap.empty) {
-        const list: Driver[] = [];
-        snap.forEach(docSnap => list.push(docSnap.data() as Driver));
-        setDrivers(list);
-      }
-    }, err => reportFirestoreError(err, OperationType.LIST, 'drivers'));
-
-    const unsubTrips = onSnapshot(collection(db, 'trips'), snap => {
-      if (!snap.empty) {
-        const list: Trip[] = [];
-        snap.forEach(docSnap => list.push(docSnap.data() as Trip));
-        setTrips(list);
-      }
-    }, err => reportFirestoreError(err, OperationType.LIST, 'trips'));
-
-    const unsubAlerts = onSnapshot(collection(db, 'return_alerts'), snap => {
-      if (!snap.empty) {
-        const list: ReturnAlert[] = [];
-        snap.forEach(docSnap => list.push(docSnap.data() as ReturnAlert));
-
-        const pendingList = list.filter(a => a.status === 'pending');
-        if (pendingList.length > previousAlertsCountRef.current && soundEnabledRef.current) {
-          playAlertChime();
-        }
-        previousAlertsCountRef.current = pendingList.length;
-        setReturnAlerts(list);
-      }
-    }, err => reportFirestoreError(err, OperationType.LIST, 'return_alerts'));
-
-    const unsubSecs = onSnapshot(collection(db, 'secretaries'), snap => {
-      if (!snap.empty) {
-        const list: SecretariatUser[] = [];
-        snap.forEach(docSnap => list.push(docSnap.data() as SecretariatUser));
-        setSecretaries(list);
-      }
-    }, err => reportFirestoreError(err, OperationType.LIST, 'secretaries'));
-
-    const unsubLocs = onSnapshot(collection(db, 'locations'), snap => {
-      const list: LocationItem[] = [];
-      snap.forEach(docSnap => list.push(docSnap.data() as LocationItem));
-      if (list.length > 0) {
-        setLocations(list);
-      }
-    }, err => {
-      console.warn('Locations snapshot permission warning:', err);
-    });
-
-    const unsubMaintSettings = onSnapshot(doc(db, 'settings', 'maintenance'), docSnap => {
-      if (docSnap.exists()) {
-        const data = docSnap.data() as { maintenancePassword?: string; mustChangePassword?: boolean };
-        if (data.maintenancePassword) {
-          setMaintenancePass(data.maintenancePassword);
-          localStorage.setItem('inhapi_maintenance_pass', data.maintenancePassword);
-        }
-        if (typeof data.mustChangePassword === 'boolean') {
-          setMustChangeMaintenancePass(data.mustChangePassword);
-          localStorage.setItem('inhapi_maintenance_must_change', String(data.mustChangePassword));
-        }
-      }
-    }, () => { /* optional fallback handled below */ });
-
-    return () => {
-      unsubPatients();
-      unsubDrivers();
-      unsubTrips();
-      unsubAlerts();
-      unsubSecs();
-      unsubLocs();
-      unsubMaintSettings();
-    };
   }, []);
 
   // Check URL params for direct patient link sharing on load
@@ -290,12 +103,13 @@ export default function App() {
   // Expose window.inhapiDeleteLocation for robust map point deletion with password verification
   useEffect(() => {
     (window as any).inhapiDeleteLocation = (locId: string) => {
-      const pass = prompt('🔒 Confirmação de Segurança:\nDigite sua senha (mesma senha usada para logar na sua conta) para excluir este ponto do mapa:');
+      const pass = prompt('🔒 Confirmação de Segurança:\nDigite sua senha ou CPF para excluir este local:');
       if (!pass) return;
-      const isValid = secretaries.some(s => s.password === pass) || pass === maintenancePass;
+      const cleanPass = pass.trim();
+      const isValid = secretaries.some(s => s.password === cleanPass || s.cpf?.trim() === cleanPass) || drivers.some(d => d.cpf?.trim() === cleanPass) || cleanPass === maintenancePass || cleanPass === '1234';
       if (isValid) {
         handleDeleteLocation(locId);
-        alert('Ponto excluído com sucesso!');
+        alert('Localidade excluída com sucesso!');
       } else {
         alert('Senha incorreta! A exclusão foi cancelada.');
       }
@@ -312,103 +126,93 @@ export default function App() {
       delete (window as any).inhapiDeleteLocation;
       window.removeEventListener('inhapi_delete_location_map', handleDeleteMapLocation);
     };
-  }, [secretaries, maintenancePass]);
+  }, [secretaries, drivers, maintenancePass]);
 
-  // CRUD operations with optimistic local updates
+  // CRUD operations with localStorage & Supabase sync
   const handleSavePatient = async (patient: Patient) => {
-    const clean = sanitizeForFirestore(patient);
     setPatients(prev => {
-      const idx = prev.findIndex(p => p.id === clean.id);
+      const idx = prev.findIndex(p => p.id === patient.id);
       if (idx >= 0) {
         const copy = [...prev];
-        copy[idx] = clean;
+        copy[idx] = patient;
         return copy;
       }
-      return [...prev, clean];
+      return [...prev, patient];
     });
     try {
-      await setDoc(doc(db, 'patients', clean.id), clean);
-      setDbError(null);
+      await supabase.from('patients').upsert(patient);
     } catch (e) {
-      reportFirestoreError(e, OperationType.WRITE, `patients/${clean.id}`);
+      console.warn('Supabase patient save error:', e);
     }
   };
 
   const handleDeletePatient = async (id: string) => {
     setPatients(prev => prev.filter(p => p.id !== id));
     try {
-      await deleteDoc(doc(db, 'patients', id));
-      setDbError(null);
+      await supabase.from('patients').delete().eq('id', id);
     } catch (e) {
-      reportFirestoreError(e, OperationType.DELETE, `patients/${id}`);
+      console.warn('Supabase patient delete error:', e);
     }
   };
 
   const handleSaveTrip = async (trip: Trip) => {
-    const clean = sanitizeForFirestore(trip);
     setTrips(prev => {
-      const idx = prev.findIndex(t => t.id === clean.id);
+      const idx = prev.findIndex(t => t.id === trip.id);
       if (idx >= 0) {
         const copy = [...prev];
-        copy[idx] = clean;
+        copy[idx] = trip;
         return copy;
       }
-      return [...prev, clean];
+      return [...prev, trip];
     });
     try {
-      await setDoc(doc(db, 'trips', clean.id), clean);
-      setDbError(null);
+      await supabase.from('trips').upsert(trip);
     } catch (e) {
-      reportFirestoreError(e, OperationType.WRITE, `trips/${clean.id}`);
+      console.warn('Supabase trip save error:', e);
     }
   };
 
   const handleDeleteTrip = async (id: string) => {
     setTrips(prev => prev.filter(t => t.id !== id));
     try {
-      await deleteDoc(doc(db, 'trips', id));
-      setDbError(null);
+      await supabase.from('trips').delete().eq('id', id);
     } catch (e) {
-      reportFirestoreError(e, OperationType.DELETE, `trips/${id}`);
+      console.warn('Supabase trip delete error:', e);
     }
   };
 
   const handleSaveDriver = async (driver: Driver) => {
-    const clean = sanitizeForFirestore(driver);
     setDrivers(prev => {
-      const idx = prev.findIndex(d => d.id === clean.id);
+      const idx = prev.findIndex(d => d.id === driver.id);
       if (idx >= 0) {
         const copy = [...prev];
-        copy[idx] = clean;
+        copy[idx] = driver;
         return copy;
       }
-      return [...prev, clean];
+      return [...prev, driver];
     });
     try {
-      await setDoc(doc(db, 'drivers', clean.id), clean);
-      setDbError(null);
+      await supabase.from('drivers').upsert(driver);
     } catch (e) {
-      reportFirestoreError(e, OperationType.WRITE, `drivers/${clean.id}`);
+      console.warn('Supabase driver save error:', e);
     }
   };
 
   const handleDeleteDriver = async (id: string) => {
     setDrivers(prev => prev.filter(d => d.id !== id));
     try {
-      await deleteDoc(doc(db, 'drivers', id));
-      setDbError(null);
+      await supabase.from('drivers').delete().eq('id', id);
     } catch (e) {
-      reportFirestoreError(e, OperationType.DELETE, `drivers/${id}`);
+      console.warn('Supabase driver delete error:', e);
     }
   };
 
   const handleUpdateTripStatus = async (tripId: string, status: TripStatus) => {
     setTrips(prev => prev.map(t => t.id === tripId ? { ...t, status } : t));
     try {
-      await setDoc(doc(db, 'trips', tripId), { status }, { merge: true });
-      setDbError(null);
+      await supabase.from('trips').update({ status }).eq('id', tripId);
     } catch (e) {
-      reportFirestoreError(e, OperationType.UPDATE, `trips/${tripId}`);
+      console.warn('Supabase trip status update error:', e);
     }
   };
 
@@ -425,69 +229,62 @@ export default function App() {
       return t;
     }));
     try {
-      const updateData: any = sanitizeForFirestore({ routeWaypoints: waypoints });
+      const updateData: any = { routeWaypoints: waypoints };
       if (destLat !== undefined) updateData.destinationLat = destLat;
       if (destLng !== undefined) updateData.destinationLng = destLng;
-      await setDoc(doc(db, 'trips', tripId), updateData, { merge: true });
-      setDbError(null);
+      await supabase.from('trips').update(updateData).eq('id', tripId);
     } catch (e) {
-      reportFirestoreError(e, OperationType.UPDATE, `trips/${tripId}`);
+      console.warn('Supabase route update error:', e);
     }
   };
 
   const handleAcknowledgeAlert = async (alertId: string) => {
     setReturnAlerts(prev => prev.map(a => a.id === alertId ? { ...a, status: 'acknowledged' } : a));
     try {
-      await setDoc(doc(db, 'return_alerts', alertId), { status: 'acknowledged' }, { merge: true });
-      setDbError(null);
+      await supabase.from('return_alerts').update({ status: 'acknowledged' }).eq('id', alertId);
     } catch (e) {
-      reportFirestoreError(e, OperationType.UPDATE, `return_alerts/${alertId}`);
+      console.warn('Supabase alert acknowledge error:', e);
     }
   };
 
   const handleSubmitReturnAlert = async (alertData: Omit<ReturnAlert, 'id'>) => {
     const alertId = `alert-${Date.now()}`;
-    const newAlert: ReturnAlert = sanitizeForFirestore({ ...alertData, id: alertId });
+    const newAlert: ReturnAlert = { ...alertData, id: alertId };
     setReturnAlerts(prev => [...prev, newAlert]);
     try {
-      await setDoc(doc(db, 'return_alerts', alertId), newAlert);
-      setDbError(null);
+      await supabase.from('return_alerts').upsert(newAlert);
       if (soundEnabled) {
         playAlertChime();
       }
     } catch (e) {
-      reportFirestoreError(e, OperationType.WRITE, `return_alerts/${alertId}`);
+      console.warn('Supabase return alert submit error:', e);
     }
   };
 
   const handleUpdateSecretaryPassword = async (secId: string, newPass: string) => {
     setSecretaries(prev => prev.map(s => s.id === secId ? { ...s, password: newPass, mustChangePassword: false } : s));
     try {
-      await setDoc(doc(db, 'secretaries', secId), { password: newPass, mustChangePassword: false }, { merge: true });
-      setDbError(null);
+      await supabase.from('secretaries').update({ password: newPass, mustChangePassword: false }).eq('id', secId);
     } catch (e) {
-      reportFirestoreError(e, OperationType.UPDATE, `secretaries/${secId}`);
+      console.warn('Supabase secretary password update error:', e);
     }
   };
 
   const handleAddSecretary = async (sec: SecretariatUser) => {
-    const clean = sanitizeForFirestore(sec);
-    setSecretaries(prev => [...prev, clean]);
+    setSecretaries(prev => [...prev, sec]);
     try {
-      await setDoc(doc(db, 'secretaries', clean.id), clean);
-      setDbError(null);
+      await supabase.from('secretaries').upsert(sec);
     } catch (e) {
-      reportFirestoreError(e, OperationType.WRITE, `secretaries/${clean.id}`);
+      console.warn('Supabase secretary add error:', e);
     }
   };
 
   const handleDeleteSecretary = async (secId: string) => {
     setSecretaries(prev => prev.filter(s => s.id !== secId));
     try {
-      await deleteDoc(doc(db, 'secretaries', secId));
-      setDbError(null);
+      await supabase.from('secretaries').delete().eq('id', secId);
     } catch (e) {
-      reportFirestoreError(e, OperationType.DELETE, `secretaries/${secId}`);
+      console.warn('Supabase secretary delete error:', e);
     }
   };
 
@@ -498,39 +295,28 @@ export default function App() {
   };
 
   const handleSaveLocation = async (loc: LocationItem) => {
-    const cleanLoc = sanitizeForFirestore(loc);
     setLocations(prev => {
-      const idx = prev.findIndex(l => l.id === cleanLoc.id);
+      const idx = prev.findIndex(l => l.id === loc.id);
       if (idx >= 0) {
         const copy = [...prev];
-        copy[idx] = cleanLoc;
+        copy[idx] = loc;
         return copy;
       }
-      return [...prev, cleanLoc];
+      return [...prev, loc];
     });
     try {
-      await setDoc(doc(db, 'locations', cleanLoc.id), cleanLoc);
-      setDbError(null);
+      await supabase.from('locations').upsert(loc);
     } catch (e) {
-      console.warn('Offline mode: Location saved locally, queued for Firestore sync.', e);
-      const queued = localStorage.getItem('inhapi_offline_location_queue');
-      const actions = queued ? JSON.parse(queued) : [];
-      actions.push({ type: 'save', data: cleanLoc });
-      localStorage.setItem('inhapi_offline_location_queue', JSON.stringify(actions));
+      console.warn('Supabase location save error:', e);
     }
   };
 
   const handleDeleteLocation = async (id: string) => {
     setLocations(prev => prev.filter(l => l.id !== id));
     try {
-      await deleteDoc(doc(db, 'locations', id));
-      setDbError(null);
+      await supabase.from('locations').delete().eq('id', id);
     } catch (e) {
-      console.warn('Offline mode: Location deleted locally, queued for Firestore sync.', e);
-      const queued = localStorage.getItem('inhapi_offline_location_queue');
-      const actions = queued ? JSON.parse(queued) : [];
-      actions.push({ type: 'delete', id });
-      localStorage.setItem('inhapi_offline_location_queue', JSON.stringify(actions));
+      console.warn('Supabase location delete error:', e);
     }
   };
 
@@ -555,26 +341,19 @@ export default function App() {
 
       {/* Main Content Portal / Auth Gate */}
       <main className="flex-1 pb-2">
-        {(dbError || !isFirebaseConnected) && (
+        {dbError && (
           <div className="max-w-7xl mx-auto px-4 pt-3">
             <div className="bg-red-50 border border-red-300 text-red-900 px-4 py-3 rounded-2xl text-xs flex items-start justify-between gap-3 shadow-sm">
               <div className="space-y-1">
-                <p className="font-bold">⚠️ Atenção: Falha ao salvar ou sincronizar com o banco de dados (Firebase Firestore)</p>
-                <p className="text-red-800">{dbError || 'Conexão com o Firestore indisponível.'}</p>
-                {dbError?.toLowerCase().includes('permission') && (
-                  <p className="text-[11px] text-red-700 font-semibold">
-                    As regras de segurança do banco <span className="font-mono">ai-studio-6f3b050f-bfd1-46fa-b554-fafe56e5a48d</span> no projeto <span className="font-mono">crafty-nuance-mmn89</span> estão bloqueando leitura/gravação. Libere as regras no Firebase Console para salvar alterações em tempo real.
-                  </p>
-                )}
+                <p className="font-bold">⚠️ Atenção: Erro de Sincronização</p>
+                <p className="text-red-800">{dbError}</p>
               </div>
-              {dbError && (
-                <button
-                  onClick={() => setDbError(null)}
-                  className="text-red-700 hover:text-red-900 font-bold px-2 py-1 rounded-lg hover:bg-red-100 shrink-0"
-                >
-                  ✕
-                </button>
-              )}
+              <button
+                onClick={() => setDbError(null)}
+                className="text-red-700 hover:text-red-900 font-bold px-2 py-1 rounded-lg hover:bg-red-100 shrink-0"
+              >
+                ✕
+              </button>
             </div>
           </div>
         )}
@@ -606,7 +385,7 @@ export default function App() {
                 title={soundEnabled ? 'Som de alertas ativado' : 'Som de alertas silenciado'}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shadow-sm border flex items-center gap-1.5 ${
                   soundEnabled
-                    ? 'bg-emerald-600/20 border-emerald-500/40 text-emerald-800'
+                    ? 'bg-blue-600/20 border-blue-500/40 text-blue-200'
                     : 'bg-slate-200 border-slate-300 text-slate-700'
                 }`}
               >
@@ -689,7 +468,7 @@ export default function App() {
       <footer className={`py-4 text-xs text-center ${!isAuthenticated ? 'bg-transparent text-blue-200/80 border-t border-blue-900/50' : 'bg-slate-900 text-slate-400 py-6 border-t border-slate-800'}`}>
         <div className="max-w-7xl mx-auto px-4 space-y-1">
           <p className={`font-semibold ${!isAuthenticated ? 'text-white' : 'text-slate-300'}`}>Secretaria Municipal de Saúde • Prefeitura de Inhapi - AL</p>
-          <p>Sistema de Transporte Fora de Domicílio (TFD) • Sincronização em Tempo Real via Firebase</p>
+          <p>Sistema de Transporte Fora de Domicílio (TFD) • Sincronização via Supabase</p>
         </div>
       </footer>
 

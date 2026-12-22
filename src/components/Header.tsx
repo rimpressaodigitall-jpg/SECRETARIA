@@ -62,10 +62,10 @@ export function Header({
                 <span className="bg-blue-700 text-blue-100 text-[10px] sm:text-xs px-2 py-0.5 rounded-full font-semibold uppercase tracking-wider">
                   Inhapi - AL
                 </span>
-                <span className="text-[10px] sm:text-xs text-blue-200 hidden sm:inline">Gestão TFD</span>
+                <span className="text-[10px] sm:text-xs text-blue-200 hidden sm:inline">Transporte Saúde</span>
               </div>
-              <h1 className="text-sm sm:text-lg font-bold tracking-tight leading-tight">TFD Inhapi</h1>
-              <p className="text-[10px] sm:text-xs text-blue-200 hidden sm:block">Secretaria Municipal de Saúde • Navegação & Gestão de Rotas</p>
+              <h1 className="text-sm sm:text-lg font-bold tracking-tight leading-tight">Transporte Saúde</h1>
+              <p className="text-[10px] sm:text-xs text-blue-200 hidden sm:block">Secretaria Municipal de Saúde • Inhapi - AL</p>
             </div>
           </div>
 

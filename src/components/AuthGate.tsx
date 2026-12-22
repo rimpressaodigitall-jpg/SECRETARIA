@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Shield, Truck, Users, Wrench, Lock, Key, ArrowRight, HeartPulse, CheckCircle2 } from 'lucide-react';
 import { UserRole, SecretariatUser, Driver, Patient } from '../types';
-import { saveMaintenancePasswordToFirestore } from '../firebase';
 
 interface AuthGateProps {
   currentRole: UserRole;
@@ -115,7 +114,7 @@ export function AuthGate({
     }
   };
 
-  const handleSaveNewMaintenancePass = async (e: React.FormEvent) => {
+  const handleSaveNewMaintenancePass = (e: React.FormEvent) => {
     e.preventDefault();
     if (newMaintenancePass.length < 4) {
       setErrorMsg('A nova senha deve ter pelo menos 4 caracteres.');
@@ -123,11 +122,6 @@ export function AuthGate({
     }
     localStorage.setItem('inhapi_maintenance_pass', newMaintenancePass);
     localStorage.setItem('inhapi_maintenance_must_change', 'false');
-    try {
-      await saveMaintenancePasswordToFirestore(newMaintenancePass);
-    } catch (err) {
-      console.warn('Erro ao salvar senha de manutenção no Firestore:', err);
-    }
     setIsMaintenanceChangingPass(false);
     setRole('maintenance');
     onLoginSuccess('maintenance');
@@ -146,8 +140,8 @@ export function AuthGate({
             <span className="bg-emerald-600 text-emerald-50 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">
               Inhapi - AL • Gestão 2025/2028
             </span>
-            <h2 className="text-base sm:text-lg font-extrabold text-slate-900 mt-1">TFD Inhapi • Acesso por CPF</h2>
-            <p className="text-[11px] text-slate-500">Transporte Fora de Domicílio em Tempo Real</p>
+            <h2 className="text-base sm:text-lg font-extrabold text-slate-900 mt-1">Transporte Saúde • Acesso por CPF</h2>
+            <p className="text-[11px] text-slate-500">Secretaria Municipal de Saúde</p>
           </div>
         </div>
 
