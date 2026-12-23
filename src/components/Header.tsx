@@ -1,5 +1,6 @@
 import { Users, Truck, Wrench, Volume2, VolumeX, Shield, Navigation } from 'lucide-react';
 import { UserRole, SecretariatUser, Driver, Patient } from '../types';
+import { APP_VERSION_INFO } from '../version';
 
 interface HeaderProps {
   currentRole: UserRole;
@@ -62,7 +63,9 @@ export function Header({
                 <span className="bg-blue-700 text-blue-100 text-[10px] sm:text-xs px-2 py-0.5 rounded-full font-semibold uppercase tracking-wider">
                   Inhapi - AL
                 </span>
-                <span className="text-[10px] sm:text-xs text-blue-200 hidden sm:inline">Transporte Saúde</span>
+                <span className="bg-emerald-500/20 text-emerald-300 text-[9px] px-2 py-0.5 rounded-full font-mono border border-emerald-500/30">
+                  🔄 {APP_VERSION_INFO.updateLabel}
+                </span>
               </div>
               <h1 className="text-sm sm:text-lg font-bold tracking-tight leading-tight">Transporte Saúde</h1>
               <p className="text-[10px] sm:text-xs text-blue-200 hidden sm:block">Secretaria Municipal de Saúde • Inhapi - AL</p>
