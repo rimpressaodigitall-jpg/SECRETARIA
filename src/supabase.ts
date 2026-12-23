@@ -1,18 +1,9 @@
 import { createClient } from '@supabase/supabase-js';
 
-const getSupabaseCredentials = () => {
-  const savedUrl = localStorage.getItem('inhapi_supabase_url');
-  const savedKey = localStorage.getItem('inhapi_supabase_key');
-  
-  const url = savedUrl || 'https://kszqunvbxbnenxoowufj.supabase.co';
-  const key = savedKey || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtzenF1bnZieGJuZW54b293dWZqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4OTMxMDgsImV4cCI6MjExMzQ2OTEwOH0.7mJG7ynBbNjNW-zTA_jZrmLA3qFv4FyDT7chIvLKwRk';
-  
-  return { url, key };
-};
+const SUPABASE_URL = 'https://kszqunvbxbnenxoowufj.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtzenF1bnZieGJuZW54b293dWZqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4OTMxMDgsImV4cCI6MjExMzQ2OTEwOH0.7mJG7ynBbNjNW-zTA_jZrmLA3qFv4FyDT7chIvLKwRk';
 
-const { url, key } = getSupabaseCredentials();
-
-export const supabase = createClient(url, key);
+export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 export async function testSupabaseConnection(): Promise<boolean> {
   try {
