@@ -111,7 +111,13 @@ export default function App() {
           supabase.from('secretaries').select('*')
         ]);
 
-        if (!locRes.error) {
+        if (locRes.error) {
+          if (locRes.error.code === '42P01') {
+            setDbError('⚠️ As tabelas do Supabase ainda não foram criadas. Acesse o painel do Supabase > SQL Editor e execute o script SQL de criação das tabelas (disponível na aba Manutenção > Supabase) para habilitar a sincronização entre diferentes celulares e computadores.');
+          } else {
+            console.warn('Supabase loc error:', locRes.error);
+          }
+        } else {
           if (locRes.data && Array.isArray(locRes.data) && locRes.data.length > 0) {
             setLocations(locRes.data.map((l: any) => ({
               id: l.id,

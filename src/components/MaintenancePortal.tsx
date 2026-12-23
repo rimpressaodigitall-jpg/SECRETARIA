@@ -526,7 +526,14 @@ create table if not exists drivers (id text primary key, name text not null, pho
 create table if not exists trips (id text primary key, patient_id text, patient_name text, destination text, destination_lat double precision, destination_lng double precision, departure_location text, intermediate_stop text, specialty_or_reason text, date text, time text, driver_id text, status text, route_waypoints jsonb);
 create table if not exists patients (id text primary key, full_name text not null, cpf text, phone text, address jsonb);
 create table if not exists secretaries (id text primary key, name text not null, cpf text, email text, password text, must_change_password boolean, role_title text);
-create table if not exists return_alerts (id text primary key, patient_id text, patient_name text, driver_id text, trip_id text, status text);`}
+create table if not exists return_alerts (id text primary key, patient_id text, patient_name text, driver_id text, trip_id text, status text);
+
+alter table locations disable row level security;
+alter table drivers disable row level security;
+alter table trips disable row level security;
+alter table patients disable row level security;
+alter table secretaries disable row level security;
+alter table return_alerts disable row level security;`}
             </div>
           </div>
         </div>
