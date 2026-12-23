@@ -45,6 +45,8 @@ export function AuthGate({
   const handleUnifiedLogin = (e: React.FormEvent) => {
     e.preventDefault();
     const cleanInput = loginInput.trim();
+    const inputDigits = cleanInput.replace(/\D/g, '');
+    const hasDigits = inputDigits.length > 0;
     setErrorMsg('');
 
     // 1. Check Maintenance Password
@@ -62,7 +64,11 @@ export function AuthGate({
     }
 
     // 2. Check Secretary CPF
-    const foundSec = secretaries.find(s => s.cpf?.trim() === cleanInput || s.email?.trim() === cleanInput);
+    const foundSec = secretaries.find(s => {
+      const sCpf = (s.cpf || '').trim();
+      const sDigits = sCpf.replace(/\D/g, '');
+      return sCpf === cleanInput || (hasDigits && sDigits === inputDigits) || s.email?.trim().toLowerCase() === cleanInput.toLowerCase();
+    });
     if (foundSec) {
       if (foundSec.mustChangePassword) {
         setCurrentSecUser(foundSec);
@@ -76,7 +82,11 @@ export function AuthGate({
     }
 
     // 3. Check Driver CPF
-    const foundDrv = drivers.find(d => d.cpf?.trim() === cleanInput);
+    const foundDrv = drivers.find(d => {
+      const dCpf = (d.cpf || '').trim();
+      const dDigits = dCpf.replace(/\D/g, '');
+      return dCpf === cleanInput || (hasDigits && dDigits === inputDigits);
+    });
     if (foundDrv) {
       setRole('driver');
       onLoginSuccess('driver', foundDrv.id);
@@ -84,7 +94,11 @@ export function AuthGate({
     }
 
     // 4. Check Patient CPF
-    const foundPat = patients.find(p => p.cpf.trim() === cleanInput);
+    const foundPat = patients.find(p => {
+      const pCpf = (p.cpf || '').trim();
+      const pDigits = pCpf.replace(/\D/g, '');
+      return pCpf === cleanInput || (hasDigits && pDigits === inputDigits);
+    });
     if (foundPat) {
       setRole('patient');
       onLoginSuccess('patient', foundPat.id);

@@ -1,4 +1,4 @@
-import { Patient, Driver, Trip, TripPatientStatus, ReturnAlert, SecretariatUser } from './types';
+import { Patient, Driver, Trip, TripPatientStatus, ReturnAlert, SecretariatUser, LocationItem } from './types';
 
 export const INITIAL_SECRETARIES: SecretariatUser[] = [
   { 
@@ -35,3 +35,37 @@ export const INITIAL_PATIENTS: Patient[] = [];
 export const INITIAL_TRIPS: Trip[] = [];
 export const INITIAL_TRIP_PATIENT_STATUS: TripPatientStatus[] = [];
 export const INITIAL_RETURN_ALERTS: ReturnAlert[] = [];
+export const INITIAL_LOCATIONS: LocationItem[] = [
+  {
+    id: 'loc-inhapi',
+    name: 'Prefeitura / Sede - Inhapi',
+    type: 'Partida',
+    address: 'Centro, Inhapi - AL',
+    lat: -9.3245,
+    lng: -37.8123
+  },
+  {
+    id: 'loc-apoio',
+    name: 'Casa de Apoio TFD',
+    type: 'Ponto de Apoio',
+    address: 'Maceió - AL',
+    lat: -9.6658,
+    lng: -35.7353
+  },
+  {
+    id: 'loc-maceio',
+    name: 'Hospital Universitário (HU) - Maceió',
+    type: 'Destino',
+    address: 'Tabuleiro do Martins, Maceió - AL',
+    lat: -9.5583,
+    lng: -35.7761
+  },
+  {
+    id: 'loc-arapiraca',
+    name: 'Hospital Regional de Arapiraca',
+    type: 'Destino',
+    address: 'Arapiraca - AL',
+    lat: -9.7519,
+    lng: -36.6578
+  }
+];

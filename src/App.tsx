@@ -7,7 +7,7 @@ import { useState, useEffect, useRef } from 'react';
 import { supabase, testSupabaseConnection } from './supabase';
 import { UserRole, Patient, Driver, Trip, ReturnAlert, SecretariatUser, TripStatus, LocationItem } from './types';
 import { 
-  INITIAL_PATIENTS, INITIAL_DRIVERS, INITIAL_TRIPS, INITIAL_RETURN_ALERTS, INITIAL_SECRETARIES 
+  INITIAL_PATIENTS, INITIAL_DRIVERS, INITIAL_TRIPS, INITIAL_RETURN_ALERTS, INITIAL_SECRETARIES, INITIAL_LOCATIONS 
 } from './seedData';
 import { Header } from './components/Header';
 import { SecretariatPortal } from './components/SecretariatPortal';
@@ -20,8 +20,6 @@ import { SavedLocationsFullscreenMenu } from './components/SavedLocationsFullscr
 import { LocationModal } from './components/Modals';
 import { playAlertChime } from './utils/audio';
 import { Volume2, VolumeX } from 'lucide-react';
-
-const INITIAL_LOCATIONS: LocationItem[] = [];
 
 export default function App() {
   const [currentRole, setCurrentRole] = useState<UserRole>('secretary');
@@ -113,15 +111,23 @@ export default function App() {
           supabase.from('secretaries').select('*')
         ]);
 
-        if (!locRes.error && locRes.data && Array.isArray(locRes.data) && locRes.data.length > 0) {
-          setLocations(locRes.data.map((l: any) => ({
-            id: l.id,
-            name: l.name,
-            type: l.type,
-            address: l.address,
-            lat: l.lat,
-            lng: l.lng
-          })));
+        if (!locRes.error) {
+          if (locRes.data && Array.isArray(locRes.data) && locRes.data.length > 0) {
+            setLocations(locRes.data.map((l: any) => ({
+              id: l.id,
+              name: l.name,
+              type: l.type,
+              address: l.address,
+              lat: l.lat,
+              lng: l.lng
+            })));
+          } else {
+            // Seed initial shared locations if Supabase table is empty
+            for (const loc of INITIAL_LOCATIONS) {
+              await supabase.from('locations').upsert(loc);
+            }
+            setLocations(INITIAL_LOCATIONS);
+          }
         }
         if (!patRes.error && patRes.data && Array.isArray(patRes.data) && patRes.data.length > 0) {
           setPatients(patRes.data);
