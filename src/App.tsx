@@ -164,10 +164,28 @@ export default function App() {
         }
         if (!drvRes.error) {
           if (drvRes.data && Array.isArray(drvRes.data) && drvRes.data.length > 0) {
-            setDrivers(prev => mergeData(drvRes.data, prev));
+            const mappedDrivers = drvRes.data.map((d: any) => ({
+              id: d.id,
+              name: d.name,
+              phone: d.phone,
+              vehicle: d.vehicle,
+              licensePlate: d.license_plate,
+              cpf: d.cpf,
+              active: d.active ?? true
+            }));
+            setDrivers(prev => mergeData(mappedDrivers, prev));
           } else {
             for (const drv of INITIAL_DRIVERS) {
-              await supabase.from('drivers').upsert(drv);
+              const dbDrv = {
+                id: drv.id,
+                name: drv.name,
+                phone: drv.phone,
+                vehicle: drv.vehicle,
+                license_plate: drv.licensePlate,
+                cpf: drv.cpf,
+                active: drv.active
+              };
+              await supabase.from('drivers').upsert(dbDrv);
             }
             setDrivers(prev => mergeData(INITIAL_DRIVERS, prev));
           }
@@ -289,7 +307,16 @@ export default function App() {
       return [...prev, driver];
     });
     try {
-      await supabase.from('drivers').upsert(driver);
+      const dbDriver = {
+        id: driver.id,
+        name: driver.name,
+        phone: driver.phone,
+        vehicle: driver.vehicle,
+        license_plate: driver.licensePlate,
+        cpf: driver.cpf,
+        active: driver.active
+      };
+      await supabase.from('drivers').upsert(dbDriver);
     } catch (e) {
       console.warn('Supabase driver save error:', e);
     }
