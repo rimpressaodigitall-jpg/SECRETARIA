@@ -30,7 +30,17 @@ export const INITIAL_SECRETARIES: SecretariatUser[] = [
   }
 ];
 
-export const INITIAL_DRIVERS: Driver[] = [];
+export const INITIAL_DRIVERS: Driver[] = [
+  {
+    id: 'drv-test',
+    name: 'Motorista de Teste (Inhapi)',
+    cpf: '12345678900',
+    phone: '(82) 99999-9999',
+    vehicle: 'Van Mercedes Sprinter',
+    licensePlate: 'ABC-1234',
+    active: true
+  }
+];
 export const INITIAL_PATIENTS: Patient[] = [];
 export const INITIAL_TRIPS: Trip[] = [];
 export const INITIAL_TRIP_PATIENT_STATUS: TripPatientStatus[] = [];

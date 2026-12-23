@@ -151,8 +151,15 @@ export default function App() {
         if (!patRes.error && patRes.data && Array.isArray(patRes.data) && patRes.data.length > 0) {
           setPatients(patRes.data);
         }
-        if (!drvRes.error && drvRes.data && Array.isArray(drvRes.data) && drvRes.data.length > 0) {
-          setDrivers(drvRes.data);
+        if (!drvRes.error) {
+          if (drvRes.data && Array.isArray(drvRes.data) && drvRes.data.length > 0) {
+            setDrivers(drvRes.data);
+          } else {
+            for (const drv of INITIAL_DRIVERS) {
+              await supabase.from('drivers').upsert(drv);
+            }
+            setDrivers(INITIAL_DRIVERS);
+          }
         }
         if (!tripRes.error && tripRes.data && Array.isArray(tripRes.data) && tripRes.data.length > 0) {
           setTrips(tripRes.data);
