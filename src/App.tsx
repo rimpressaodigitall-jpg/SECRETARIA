@@ -124,28 +124,26 @@ export default function App() {
           }
         }
 
-        if (locRes.error) {
-          if (locRes.error.code === '42P01') {
-            setDbError('⚠️ As tabelas do Supabase ainda não foram criadas. Acesse o painel do Supabase > SQL Editor e execute o script SQL de criação das tabelas (disponível na aba Manutenção > Supabase) para habilitar a sincronização entre diferentes celulares e computadores.');
-          } else {
-            console.warn('Supabase loc error:', locRes.error);
-          }
+        if (locRes.error?.code === '42P01' || patRes.error?.code === '42P01' || drvRes.error?.code === '42P01' || tripRes.error?.code === '42P01' || secRes.error?.code === '42P01') {
+          setDbError('⚠️ ATENÇÃO CRÍTICA: As tabelas do Supabase ainda não foram criadas no seu projeto! Para que o celular e o computador sincronizem os dados, acesse o painel do Supabase > SQL Editor e execute o script SQL de criação de tabelas (disponível na aba Manutenção).');
         } else {
-          if (locRes.data && Array.isArray(locRes.data) && locRes.data.length > 0) {
-            setLocations(locRes.data.map((l: any) => ({
-              id: l.id,
-              name: l.name,
-              type: l.type,
-              address: l.address,
-              lat: l.lat,
-              lng: l.lng
-            })));
-          } else {
-            // Seed initial shared locations if Supabase table is empty
-            for (const loc of INITIAL_LOCATIONS) {
-              await supabase.from('locations').upsert(loc);
+          if (!locRes.error) {
+            if (locRes.data && Array.isArray(locRes.data) && locRes.data.length > 0) {
+              setLocations(locRes.data.map((l: any) => ({
+                id: l.id,
+                name: l.name,
+                type: l.type,
+                address: l.address,
+                lat: l.lat,
+                lng: l.lng
+              })));
+            } else {
+              // Seed initial shared locations if Supabase table is empty
+              for (const loc of INITIAL_LOCATIONS) {
+                await supabase.from('locations').upsert(loc);
+              }
+              setLocations(INITIAL_LOCATIONS);
             }
-            setLocations(INITIAL_LOCATIONS);
           }
         }
         if (!patRes.error && patRes.data && Array.isArray(patRes.data) && patRes.data.length > 0) {
