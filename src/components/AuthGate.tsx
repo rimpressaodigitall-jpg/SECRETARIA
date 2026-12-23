@@ -175,7 +175,7 @@ export function AuthGate({
                 value={provisionalPassInput}
                 onChange={e => setProvisionalPassInput(e.target.value)}
                 placeholder="1234"
-                className="w-full px-3 py-2 border rounded-xl text-sm font-bold tracking-widest text-center"
+                className="w-full px-3 py-2 border rounded-xl text-sm font-bold tracking-widest text-center bg-white text-slate-900"
               />
             </div>
             <div>
@@ -186,7 +186,7 @@ export function AuthGate({
                 value={newPasswordInput}
                 onChange={e => setNewPasswordInput(e.target.value)}
                 placeholder="Mínimo 4 caracteres"
-                className="w-full px-3 py-2 border rounded-xl text-sm font-bold"
+                className="w-full px-3 py-2 border rounded-xl text-sm font-bold bg-white text-slate-900"
               />
             </div>
             <button

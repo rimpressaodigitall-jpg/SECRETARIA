@@ -102,6 +102,16 @@ export default function App() {
 
   // Real-time Supabase sync effect for all tables between driver and secretary
   useEffect(() => {
+    const mergeData = (serverData: any[], localData: any[]) => {
+      if (!serverData || !Array.isArray(serverData)) return localData;
+      const map = new Map();
+      for (const item of serverData) map.set(item.id, item);
+      for (const item of localData) {
+        if (!map.has(item.id)) map.set(item.id, item);
+      }
+      return Array.from(map.values());
+    };
+
     const fetchAllFromSupabase = async () => {
       try {
         const [locRes, patRes, drvRes, tripRes, alertRes, secRes, configRes] = await Promise.all([
@@ -129,44 +139,53 @@ export default function App() {
         } else {
           if (!locRes.error) {
             if (locRes.data && Array.isArray(locRes.data) && locRes.data.length > 0) {
-              setLocations(locRes.data.map((l: any) => ({
+              const mappedLocs = locRes.data.map((l: any) => ({
                 id: l.id,
                 name: l.name,
                 type: l.type,
                 address: l.address,
                 lat: l.lat,
                 lng: l.lng
-              })));
+              }));
+              setLocations(prev => mergeData(mappedLocs, prev));
             } else {
               // Seed initial shared locations if Supabase table is empty
               for (const loc of INITIAL_LOCATIONS) {
                 await supabase.from('locations').upsert(loc);
               }
-              setLocations(INITIAL_LOCATIONS);
+              setLocations(prev => mergeData(INITIAL_LOCATIONS, prev));
             }
           }
         }
-        if (!patRes.error && patRes.data && Array.isArray(patRes.data) && patRes.data.length > 0) {
-          setPatients(patRes.data);
+        if (!patRes.error && patRes.data && Array.isArray(patRes.data)) {
+          if (patRes.data.length > 0) {
+            setPatients(prev => mergeData(patRes.data, prev));
+          }
         }
         if (!drvRes.error) {
           if (drvRes.data && Array.isArray(drvRes.data) && drvRes.data.length > 0) {
-            setDrivers(drvRes.data);
+            setDrivers(prev => mergeData(drvRes.data, prev));
           } else {
             for (const drv of INITIAL_DRIVERS) {
               await supabase.from('drivers').upsert(drv);
             }
-            setDrivers(INITIAL_DRIVERS);
+            setDrivers(prev => mergeData(INITIAL_DRIVERS, prev));
           }
         }
-        if (!tripRes.error && tripRes.data && Array.isArray(tripRes.data) && tripRes.data.length > 0) {
-          setTrips(tripRes.data);
+        if (!tripRes.error && tripRes.data && Array.isArray(tripRes.data)) {
+          if (tripRes.data.length > 0) {
+            setTrips(prev => mergeData(tripRes.data, prev));
+          }
         }
-        if (!alertRes.error && alertRes.data && Array.isArray(alertRes.data) && alertRes.data.length > 0) {
-          setReturnAlerts(alertRes.data);
+        if (!alertRes.error && alertRes.data && Array.isArray(alertRes.data)) {
+          if (alertRes.data.length > 0) {
+            setReturnAlerts(prev => mergeData(alertRes.data, prev));
+          }
         }
-        if (!secRes.error && secRes.data && Array.isArray(secRes.data) && secRes.data.length > 0) {
-          setSecretaries(secRes.data);
+        if (!secRes.error && secRes.data && Array.isArray(secRes.data)) {
+          if (secRes.data.length > 0) {
+            setSecretaries(prev => mergeData(secRes.data, prev));
+          }
         }
       } catch (e) {
         console.warn('Supabase sync poll warning:', e);
