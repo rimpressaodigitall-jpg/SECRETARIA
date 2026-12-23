@@ -527,13 +527,15 @@ create table if not exists trips (id text primary key, patient_id text, patient_
 create table if not exists patients (id text primary key, full_name text not null, cpf text, phone text, address jsonb);
 create table if not exists secretaries (id text primary key, name text not null, cpf text, email text, password text, must_change_password boolean, role_title text);
 create table if not exists return_alerts (id text primary key, patient_id text, patient_name text, driver_id text, trip_id text, status text);
+create table if not exists system_config (key text primary key, value text);
 
 alter table locations disable row level security;
 alter table drivers disable row level security;
 alter table trips disable row level security;
 alter table patients disable row level security;
 alter table secretaries disable row level security;
-alter table return_alerts disable row level security;`}
+alter table return_alerts disable row level security;
+alter table system_config disable row level security;`}
             </div>
           </div>
         </div>

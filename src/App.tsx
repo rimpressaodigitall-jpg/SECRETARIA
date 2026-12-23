@@ -20,6 +20,7 @@ import { SavedLocationsFullscreenMenu } from './components/SavedLocationsFullscr
 import { LocationModal } from './components/Modals';
 import { playAlertChime } from './utils/audio';
 import { Volume2, VolumeX } from 'lucide-react';
+import { APP_VERSION_INFO } from './version';
 
 export default function App() {
   const [currentRole, setCurrentRole] = useState<UserRole>('secretary');
@@ -62,6 +63,7 @@ export default function App() {
   useEffect(() => { localStorage.setItem('inhapi_secretaries', JSON.stringify(secretaries)); }, [secretaries]);
   useEffect(() => { localStorage.setItem('inhapi_locations', JSON.stringify(locations)); }, [locations]);
 
+  const [appUpdateLabel, setAppUpdateLabel] = useState<string>(APP_VERSION_INFO.updateLabel);
   const [authenticatedEntityId, setAuthenticatedEntityId] = useState<string | undefined>();
   const [maintenancePass, setMaintenancePass] = useState<string>(() => localStorage.getItem('inhapi_maintenance_pass') || '1234');
   const [mustChangeMaintenancePass, setMustChangeMaintenancePass] = useState<boolean>(() => localStorage.getItem('inhapi_maintenance_must_change') !== 'false');
@@ -102,14 +104,25 @@ export default function App() {
   useEffect(() => {
     const fetchAllFromSupabase = async () => {
       try {
-        const [locRes, patRes, drvRes, tripRes, alertRes, secRes] = await Promise.all([
+        const [locRes, patRes, drvRes, tripRes, alertRes, secRes, configRes] = await Promise.all([
           supabase.from('locations').select('*'),
           supabase.from('patients').select('*'),
           supabase.from('drivers').select('*'),
           supabase.from('trips').select('*'),
           supabase.from('return_alerts').select('*'),
-          supabase.from('secretaries').select('*')
+          supabase.from('secretaries').select('*'),
+          supabase.from('system_config').select('*').eq('key', 'last_update').maybeSingle()
         ]);
+
+        if (!configRes.error && configRes.data && configRes.data.value) {
+          setAppUpdateLabel(configRes.data.value);
+        } else {
+          try {
+            await supabase.from('system_config').upsert({ key: 'last_update', value: APP_VERSION_INFO.updateLabel });
+          } catch (e) {
+            // ignore
+          }
+        }
 
         if (locRes.error) {
           if (locRes.error.code === '42P01') {
@@ -397,6 +410,7 @@ export default function App() {
         soundEnabled={soundEnabled}
         setSoundEnabled={setSoundEnabled}
         pendingAlertsCount={pendingAlertsCount}
+        appUpdateLabel={appUpdateLabel}
       />
 
       {/* Main Content Portal / Auth Gate */}

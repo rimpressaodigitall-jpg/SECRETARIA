@@ -13,6 +13,7 @@ interface HeaderProps {
   soundEnabled: boolean;
   setSoundEnabled: (enabled: boolean) => void;
   pendingAlertsCount: number;
+  appUpdateLabel?: string;
 }
 
 export function Header({
@@ -25,6 +26,7 @@ export function Header({
   authenticatedEntityId,
   soundEnabled,
   setSoundEnabled,
+  appUpdateLabel
 }: HeaderProps) {
   const currentSec = secretaries.find(s => s.id === activeSecretaryId) || secretaries[0];
   const currentDriver = drivers.find(d => d.id === authenticatedEntityId);
@@ -64,7 +66,7 @@ export function Header({
                   Inhapi - AL
                 </span>
                 <span className="bg-emerald-500/20 text-emerald-300 text-[9px] px-2 py-0.5 rounded-full font-mono border border-emerald-500/30">
-                  🔄 {APP_VERSION_INFO.updateLabel}
+                  🔄 {appUpdateLabel || APP_VERSION_INFO.updateLabel}
                 </span>
               </div>
               <h1 className="text-sm sm:text-lg font-bold tracking-tight leading-tight">Transporte Saúde</h1>
