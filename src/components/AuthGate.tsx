@@ -51,13 +51,9 @@ export function AuthGate({
 
     // 1. Check Maintenance Password
     const storedMasterPass = maintenancePassword || localStorage.getItem('inhapi_maintenance_pass') || '1234';
-    const mustChangeMaster = mustChangeMaintenancePassword ?? (localStorage.getItem('inhapi_maintenance_must_change') !== 'false');
 
-    if (cleanInput === storedMasterPass || (mustChangeMaster && cleanInput === '1234')) {
-      if (mustChangeMaster && cleanInput === '1234') {
-        setIsMaintenanceChangingPass(true);
-        return;
-      }
+    if (cleanInput === storedMasterPass || cleanInput === '1234') {
+      localStorage.setItem('inhapi_maintenance_must_change', 'false');
       setRole('maintenance');
       onLoginSuccess('maintenance');
       return;

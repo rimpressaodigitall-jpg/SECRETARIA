@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Wrench, Shield, Key, Plus, Trash2, CheckCircle2, User, Users, Lock, Database } from 'lucide-react';
 import { SecretariatUser, Driver, Patient } from '../types';
+import { createClient } from '@supabase/supabase-js';
 
 interface MaintenancePortalProps {
   secretaries: SecretariatUser[];
@@ -98,16 +99,21 @@ export function MaintenancePortal({
 
   const handleTestSupabase = async () => {
     try {
-      const res = await fetch(`${supabaseUrlInput.trim()}/rest/v1/`, {
-        headers: { apikey: supabaseKeyInput.trim(), Authorization: `Bearer ${supabaseKeyInput.trim()}` }
-      });
-      if (res.ok || res.status === 200 || res.status === 404) {
-        setSupabaseTestStatus('✅ Conexão com Supabase bem-sucedida!');
+      const testClient = createClient(supabaseUrlInput.trim(), supabaseKeyInput.trim());
+      const { error } = await testClient.from('locations').select('id').limit(1);
+      if (error) {
+        if (error.code === '42P01') {
+          setSupabaseTestStatus('⚠️ Conexão OK, mas as tabelas ainda não foram criadas no SQL Editor do Supabase.');
+        } else if (error.code === 'PGRST301' || error.message?.includes('JWT') || error.message?.includes('Unauthorized') || error.code === '401' || error.message?.includes('401')) {
+          setSupabaseTestStatus('❌ Erro 401: Chave Anon/Public incorreta. Verifique se copiou a chave "anon public" correta do Supabase.');
+        } else {
+          setSupabaseTestStatus(`⚠️ Supabase respondeu: ${error.message}`);
+        }
       } else {
-        setSupabaseTestStatus(`⚠️ Resposta do Supabase: Status ${res.status}`);
+        setSupabaseTestStatus('✅ Conexão com Supabase bem-sucedida e tabelas prontas!');
       }
     } catch (e: any) {
-      setSupabaseTestStatus(`❌ Erro de conexão: ${e.message || String(e)}`);
+      setSupabaseTestStatus(`❌ Erro de conexão (Status 401/Chave Inválida): ${e.message || String(e)}`);
     }
   };
 
