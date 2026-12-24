@@ -23,12 +23,36 @@ import { Volume2, VolumeX } from 'lucide-react';
 import { APP_VERSION_INFO } from './version';
 
 export default function App() {
-  const [currentRole, setCurrentRole] = useState<UserRole>('secretary');
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
-  const [activeSecretaryId, setActiveSecretaryId] = useState<string>(INITIAL_SECRETARIES[0].id);
+  const [currentRole, setCurrentRole] = useState<UserRole>(() => {
+    return (localStorage.getItem('inhapi_auth_role') as UserRole) || 'secretary';
+  });
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
+    return localStorage.getItem('inhapi_is_authenticated') === 'true';
+  });
+  const [activeSecretaryId, setActiveSecretaryId] = useState<string>(() => {
+    return localStorage.getItem('inhapi_active_sec_id') || INITIAL_SECRETARIES[0].id;
+  });
+  const [authenticatedEntityId, setAuthenticatedEntityId] = useState<string | undefined>(() => {
+    return localStorage.getItem('inhapi_auth_entity_id') || undefined;
+  });
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [isSupabaseConnected, setIsSupabaseConnected] = useState<boolean>(true);
   const [dbError, setDbError] = useState<string | null>(null);
+
+  useEffect(() => {
+    localStorage.setItem('inhapi_auth_role', currentRole);
+    localStorage.setItem('inhapi_is_authenticated', String(isAuthenticated));
+    if (activeSecretaryId) localStorage.setItem('inhapi_active_sec_id', activeSecretaryId);
+    if (authenticatedEntityId) localStorage.setItem('inhapi_auth_entity_id', authenticatedEntityId);
+    else localStorage.removeItem('inhapi_auth_entity_id');
+  }, [currentRole, isAuthenticated, activeSecretaryId, authenticatedEntityId]);
+
+  const handleLogout = () => {
+    setIsAuthenticated(false);
+    localStorage.removeItem('inhapi_is_authenticated');
+    localStorage.removeItem('inhapi_auth_role');
+    localStorage.removeItem('inhapi_auth_entity_id');
+  };
 
   // Data states with localStorage fallback persistence
   const [patients, setPatients] = useState<Patient[]>(() => {
@@ -64,7 +88,6 @@ export default function App() {
   useEffect(() => { localStorage.setItem('inhapi_locations', JSON.stringify(locations)); }, [locations]);
 
   const [appUpdateLabel, setAppUpdateLabel] = useState<string>(APP_VERSION_INFO.updateLabel);
-  const [authenticatedEntityId, setAuthenticatedEntityId] = useState<string | undefined>();
   const [maintenancePass, setMaintenancePass] = useState<string>(() => localStorage.getItem('inhapi_maintenance_pass') || '1234');
   const [mustChangeMaintenancePass, setMustChangeMaintenancePass] = useState<boolean>(() => localStorage.getItem('inhapi_maintenance_must_change') !== 'false');
   const [isSavedLocationsMenuOpen, setIsSavedLocationsMenuOpen] = useState<boolean>(false);
@@ -510,15 +533,15 @@ export default function App() {
                 title={soundEnabled ? 'Som de alertas ativado' : 'Som de alertas silenciado'}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shadow-sm border flex items-center gap-1.5 ${
                   soundEnabled
-                    ? 'bg-blue-600/20 border-blue-500/40 text-blue-200'
-                    : 'bg-slate-200 border-slate-300 text-slate-700'
+                    ? 'bg-blue-50 border-blue-300 text-blue-900 font-bold'
+                    : 'bg-slate-200 border-slate-300 text-slate-900 font-bold'
                 }`}
               >
                 {soundEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
                 <span>{soundEnabled ? 'Som Ativado' : 'Som Silenciado'}</span>
               </button>
               <button
-                onClick={() => setIsAuthenticated(false)}
+                onClick={handleLogout}
                 className="bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-1.5 rounded-xl text-xs font-bold transition-all shadow-sm"
               >
                 🔐 Sair / Trocar Perfil

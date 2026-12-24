@@ -34,42 +34,42 @@ export function Header({
 
   const getAssignedFunctionDisplay = () => {
     if (!isAuthenticated) {
-      return { name: 'Acesso Restrito • Identificação Única por CPF', icon: <Shield className="w-4 h-4 text-blue-300" /> };
+      return { name: 'Acesso Restrito • Identificação Única por CPF', icon: <Shield className="w-4 h-4 text-blue-200" /> };
     }
     switch (currentRole) {
       case 'secretary': 
-        return { name: `Secretaria: ${currentSec?.name || 'Gestão'} (${currentSec?.roleTitle || 'Secretário(a)'})`, icon: <Shield className="w-4 h-4 text-blue-300" /> };
+        return { name: `Secretaria: ${currentSec?.name || 'Gestão'} (${currentSec?.roleTitle || 'Secretário(a)'})`, icon: <Shield className="w-4 h-4 text-blue-200" /> };
       case 'driver': 
-        return { name: `Motorista: ${currentDriver?.name || 'Escala Ativa'} (${currentDriver?.vehicle || 'Veículo'})`, icon: <Truck className="w-4 h-4 text-sky-300" /> };
+        return { name: `Motorista: ${currentDriver?.name || 'Escala Ativa'} (${currentDriver?.vehicle || 'Veículo'})`, icon: <Truck className="w-4 h-4 text-blue-200" /> };
       case 'patient': 
-        return { name: `Paciente: ${currentPatient?.fullName || 'Portal do Paciente'}`, icon: <Users className="w-4 h-4 text-sky-300" /> };
+        return { name: `Paciente: ${currentPatient?.fullName || 'Portal do Paciente'}`, icon: <Users className="w-4 h-4 text-blue-200" /> };
       case 'maintenance': 
-        return { name: 'Manutenção & Suporte Master (Acesso Total)', icon: <Wrench className="w-4 h-4 text-blue-300" /> };
+        return { name: 'Manutenção & Suporte Master (Acesso Total)', icon: <Wrench className="w-4 h-4 text-amber-300" /> };
     }
   };
 
   const roleInfo = getAssignedFunctionDisplay();
 
   return (
-    <header className="bg-gradient-to-r from-blue-950 via-blue-900 to-indigo-950 text-white shadow-md sticky top-0 z-50">
-      <div className="max-w-7xl mx-auto px-3 py-2 sm:px-4 sm:py-3 flex flex-col md:flex-row items-center justify-between gap-1.5 sm:gap-4">
+    <header className="bg-blue-950 text-white border-b border-blue-900 shadow-sm sticky top-0 z-50">
+      <div className="max-w-7xl mx-auto px-3 py-2.5 sm:px-4 sm:py-3 flex flex-col md:flex-row items-center justify-between gap-1.5 sm:gap-4">
         
         {/* Institutional Branding */}
         <div className="flex items-center gap-2.5 sm:gap-3 w-full md:w-auto justify-between md:justify-start">
           <div className="flex items-center gap-2.5">
-            <div className="bg-blue-800/40 p-2 sm:p-2.5 rounded-xl border border-blue-700/50 flex items-center justify-center">
-              <Navigation className="w-5 h-5 sm:w-6 sm:h-6 text-sky-300" />
+            <div className="bg-blue-900 p-2 sm:p-2.5 rounded-xl border border-blue-800 flex items-center justify-center">
+              <Navigation className="w-5 h-5 sm:w-6 sm:h-6 text-blue-200" />
             </div>
             <div>
               <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="bg-blue-700 text-blue-100 text-[10px] sm:text-xs px-2 py-0.5 rounded-full font-semibold uppercase tracking-wider">
+                <span className="bg-blue-900 text-blue-200 text-[10px] sm:text-xs px-2.5 py-0.5 rounded-md font-semibold uppercase tracking-wider border border-blue-800">
                   Inhapi - AL
                 </span>
-                <span className="bg-emerald-500/20 text-emerald-300 text-[9px] px-2 py-0.5 rounded-full font-mono border border-emerald-500/30">
-                  🔄 {appUpdateLabel || APP_VERSION_INFO.updateLabel}
+                <span className="bg-blue-900/80 text-blue-200 text-[9px] px-2 py-0.5 rounded-md font-mono border border-blue-800">
+                  {appUpdateLabel || APP_VERSION_INFO.updateLabel}
                 </span>
               </div>
-              <h1 className="text-sm sm:text-lg font-bold tracking-tight leading-tight">Transporte Saúde</h1>
+              <h1 className="text-sm sm:text-lg font-bold tracking-tight leading-tight text-white mt-0.5">Transporte Saúde</h1>
               <p className="text-[10px] sm:text-xs text-blue-200 hidden sm:block">Secretaria Municipal de Saúde • Inhapi - AL</p>
             </div>
           </div>
@@ -81,7 +81,7 @@ export function Header({
               title={soundEnabled ? 'Som de alertas ativado' : 'Som de alertas silenciado'}
               className={`p-1.5 rounded-lg border transition-all ${
                 soundEnabled
-                  ? 'bg-blue-600/20 border-blue-500/40 text-blue-300'
+                  ? 'bg-blue-900 border-blue-800 text-blue-200'
                   : 'bg-slate-800 border-slate-700 text-slate-400'
               }`}
             >
@@ -91,13 +91,13 @@ export function Header({
         </div>
 
         {/* Assigned Function Name Badge (Desktop) */}
-        <div className="hidden md:flex items-center gap-2 text-xs font-bold text-white bg-blue-900/50 px-3 py-1.5 rounded-xl border border-blue-800/50">
+        <div className="hidden md:flex items-center gap-2 text-xs font-semibold text-blue-100 bg-blue-900 px-3.5 py-1.5 rounded-xl border border-blue-800">
           {roleInfo.icon}
           <span className="truncate max-w-[320px]">{roleInfo.name}</span>
         </div>
 
         {/* Mobile assigned badge row */}
-        <div className="flex md:hidden w-full items-center justify-between px-2.5 py-1 text-[11px] font-semibold text-white bg-blue-900/50 rounded-xl border border-blue-800/50">
+        <div className="flex md:hidden w-full items-center justify-between px-2.5 py-1.5 text-[11px] font-semibold text-blue-100 bg-blue-900 rounded-xl border border-blue-800">
           <div className="flex items-center gap-1.5 truncate">
             {roleInfo.icon}
             <span className="truncate">{roleInfo.name}</span>
