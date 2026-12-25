@@ -801,7 +801,7 @@ export function SecretariatPortal({
       )}
 
       {/* Modals */}
-      <PatientModal isOpen={isPatientModalOpen} onClose={() => setIsPatientModalOpen(false)} onSave={onSavePatient} patientToEdit={patientToEdit} />
+      <PatientModal isOpen={isPatientModalOpen} onClose={() => setIsPatientModalOpen(false)} onSave={onSavePatient} patientToEdit={patientToEdit} locations={locations} onSaveLocation={onSaveLocation} />
       <TripModal isOpen={isTripModalOpen} onClose={() => setIsTripModalOpen(false)} onSave={onSaveTrip} drivers={drivers} patients={patients} locations={locations} onSaveLocation={onSaveLocation} tripToEdit={tripToEdit} />
       <DriverModal isOpen={isDriverModalOpen} onClose={() => setIsDriverModalOpen(false)} onSave={onSaveDriver} driverToEdit={driverToEdit} />
       <LocationModal isOpen={isLocationModalOpen} onClose={() => setIsLocationModalOpen(false)} onSave={onSaveLocation} locationToEdit={locationToEdit} />
