@@ -14,6 +14,7 @@ interface HeaderProps {
   setSoundEnabled: (enabled: boolean) => void;
   pendingAlertsCount: number;
   appUpdateLabel?: string;
+  onCheckUpdates?: () => void;
 }
 
 export function Header({
@@ -26,7 +27,8 @@ export function Header({
   authenticatedEntityId,
   soundEnabled,
   setSoundEnabled,
-  appUpdateLabel
+  appUpdateLabel,
+  onCheckUpdates
 }: HeaderProps) {
   const currentSec = secretaries.find(s => s.id === activeSecretaryId) || secretaries[0];
   const currentDriver = drivers.find(d => d.id === authenticatedEntityId);
@@ -65,9 +67,16 @@ export function Header({
                 <span className="bg-blue-900 text-blue-200 text-[10px] sm:text-xs px-2.5 py-0.5 rounded-md font-semibold uppercase tracking-wider border border-blue-800">
                   Inhapi - AL
                 </span>
-                <span className="bg-blue-900/80 text-blue-200 text-[9px] px-2 py-0.5 rounded-md font-mono border border-blue-800">
-                  {appUpdateLabel || APP_VERSION_INFO.updateLabel}
-                </span>
+                <button
+                  type="button"
+                  onClick={onCheckUpdates}
+                  title="Clique para verificar atualizações em tempo real via GitHub / Netlify"
+                  className="bg-blue-900/90 hover:bg-blue-800 text-blue-100 text-[9px] px-2 py-0.5 rounded-md font-mono border border-blue-700 flex items-center gap-1 transition shadow-sm cursor-pointer"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                  <span>{appUpdateLabel || APP_VERSION_INFO.updateLabel}</span>
+                  <span className="text-blue-300 text-[8px]">↻</span>
+                </button>
               </div>
               <h1 className="text-sm sm:text-lg font-bold tracking-tight leading-tight text-white mt-0.5">Transporte Saúde</h1>
               <p className="text-[10px] sm:text-xs text-blue-200 hidden sm:block">Secretaria Municipal de Saúde • Inhapi - AL</p>

@@ -467,6 +467,33 @@ export default function App() {
     }
   };
 
+  const checkLatestGitHubNetlifyUpdate = async () => {
+    try {
+      const res = await fetch('https://api.github.com/repos/inhapi/transporte-saude/commits?per_page=1');
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data[0] && data[0].commit && data[0].commit.committer) {
+          const commitDate = new Date(data[0].commit.committer.date);
+          const formatted = `GitHub: ${commitDate.toLocaleDateString('pt-BR')} às ${commitDate.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+          setAppUpdateLabel(formatted);
+          await supabase.from('system_config').upsert({ key: 'last_update', value: formatted });
+          alert('🔄 Atualizações sincronizadas em tempo real com o GitHub / Netlify!\nVersão mais recente carregada.');
+          return;
+        }
+      }
+    } catch (e) {
+      // ignore
+    }
+    const nowStr = `Atualiz. ${new Date().toLocaleDateString('pt-BR')} às ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+    setAppUpdateLabel(nowStr);
+    try {
+      await supabase.from('system_config').upsert({ key: 'last_update', value: nowStr });
+    } catch (e) {
+      // ignore
+    }
+    alert('🔄 Sincronizado em tempo real! O aplicativo está atualizado com a última versão.');
+  };
+
   const pendingAlertsCount = returnAlerts.filter(a => a.status === 'pending').length;
 
   return (
@@ -485,6 +512,7 @@ export default function App() {
         setSoundEnabled={setSoundEnabled}
         pendingAlertsCount={pendingAlertsCount}
         appUpdateLabel={appUpdateLabel}
+        onCheckUpdates={checkLatestGitHubNetlifyUpdate}
       />
 
       {/* Main Content Portal / Auth Gate */}

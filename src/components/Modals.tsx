@@ -436,13 +436,15 @@ export function TripModal({ isOpen, onClose, onSave, drivers, patients, location
                 className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none bg-white font-medium"
               >
                 <option value="">Selecione o local de partida</option>
-                {formData.departureLocation && !locations.some(l => l.type === 'Partida' && l.name === formData.departureLocation) && (
+                {formData.departureLocation && !locations.some(l => l.name === formData.departureLocation) && (
                   <option value={formData.departureLocation}>{formData.departureLocation}</option>
                 )}
-                {locations.filter(l => l.type === 'Partida').map(l => (
-                  <option key={l.id} value={l.name}>{l.name} ({l.address})</option>
-                ))}
-                <option value="__add_new__">➕ Adicionar Nova Localidade de Partida...</option>
+                {[...locations]
+                  .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }))
+                  .map(l => (
+                    <option key={l.id} value={l.name}>{l.name} ({l.type} - {l.address})</option>
+                  ))}
+                <option value="__add_new__">➕ Cadastrar Nova Localidade no Banco...</option>
               </select>
             </div>
             <div>
@@ -453,13 +455,15 @@ export function TripModal({ isOpen, onClose, onSave, drivers, patients, location
                 className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none bg-white font-medium"
               >
                 <option value="">Nenhum / Direto</option>
-                {formData.stopPoints && !locations.some(l => l.type === 'Ponto de Apoio' && l.name === formData.stopPoints) && (
+                {formData.stopPoints && !locations.some(l => l.name === formData.stopPoints) && (
                   <option value={formData.stopPoints}>{formData.stopPoints}</option>
                 )}
-                {locations.filter(l => l.type === 'Ponto de Apoio').map(l => (
-                  <option key={l.id} value={l.name}>{l.name} ({l.address})</option>
-                ))}
-                <option value="__add_new__">➕ Adicionar Novo Ponto de Apoio...</option>
+                {[...locations]
+                  .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }))
+                  .map(l => (
+                    <option key={l.id} value={l.name}>{l.name} ({l.type} - {l.address})</option>
+                  ))}
+                <option value="__add_new__">➕ Cadastrar Novo Ponto no Banco...</option>
               </select>
             </div>
             <div>
@@ -471,13 +475,15 @@ export function TripModal({ isOpen, onClose, onSave, drivers, patients, location
                 className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none bg-white font-medium"
               >
                 <option value="">Selecione o destino</option>
-                {formData.destination && !locations.some(l => l.type === 'Destino' && l.name === formData.destination) && (
+                {formData.destination && !locations.some(l => l.name === formData.destination) && (
                   <option value={formData.destination}>{formData.destination}</option>
                 )}
-                {locations.filter(l => l.type === 'Destino').map(l => (
-                  <option key={l.id} value={l.name}>{l.name} ({l.address})</option>
-                ))}
-                <option value="__add_new__">➕ Adicionar Novo Destino...</option>
+                {[...locations]
+                  .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }))
+                  .map(l => (
+                    <option key={l.id} value={l.name}>{l.name} ({l.type} - {l.address})</option>
+                  ))}
+                <option value="__add_new__">➕ Cadastrar Novo Destino no Banco...</option>
               </select>
             </div>
             <div>
