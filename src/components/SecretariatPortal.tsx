@@ -72,6 +72,17 @@ export function SecretariatPortal({
   const activeSec = secretaries.find(s => s.id === activeSecretaryId) || secretaries[0];
   const pendingAlerts = returnAlerts.filter(a => a.status === 'pending');
 
+  const sendWhatsAppReminder = (patient: Patient, trip?: Trip) => {
+    const dest = trip ? trip.destination : (patient.destination || 'Hospital em Maceió / Arapiraca');
+    const dt = trip ? `${trip.date.split('-').reverse().join('/')} às ${trip.time}` : 'próxima escala médica';
+    const msg = encodeURIComponent(
+      `Olá ${patient.fullName}, aqui é da Secretaria Municipal de Saúde de Inhapi (TFD).\n\nSua viagem médica para ${dest} está confirmada para ${dt}.\nPor favor, compareça ao ponto de partida com antecedência. Em caso de dúvidas, ligue para a Secretaria de Saúde de Inhapi.`
+    );
+    const phone = patient.phone.replace(/\D/g, '');
+    const url = `https://api.whatsapp.com/send?phone=55${phone}&text=${msg}`;
+    window.open(url, '_blank');
+  };
+
   // Metrics
   const todayTrips = trips.filter(t => t.date === dateFilter);
   const totalPatientsToday = todayTrips.reduce((acc, t) => acc + t.patientIds.length, 0);
@@ -577,6 +588,15 @@ export function SecretariatPortal({
                                 ⚠️ {pat.accessibilityNotes}
                               </span>
                             )}
+                            <div className="pt-1.5">
+                              <button
+                                type="button"
+                                onClick={() => sendWhatsAppReminder(pat, trip)}
+                                className="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 px-2.5 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1 transition shadow-sm"
+                              >
+                                <span>📲 Enviar Lembrete WhatsApp</span>
+                              </button>
+                            </div>
                           </div>
                         ))}
                       </div>
@@ -646,6 +666,16 @@ export function SecretariatPortal({
                   <p className="text-blue-900 font-semibold">
                     🛣️ Partida: {pat.departureLocation || 'Inhapi - Sede'} | Parada: {pat.intermediateStop || 'Base TFD'} | Destino: {pat.destination || 'Maceió'}
                   </p>
+                </div>
+
+                <div className="pt-2 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => sendWhatsAppReminder(pat)}
+                    className="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition shadow-sm"
+                  >
+                    <span>📲 Enviar Lembrete WhatsApp</span>
+                  </button>
                 </div>
               </div>
             ))}
