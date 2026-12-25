@@ -1,22 +1,31 @@
 export function playAlertChime() {
   try {
-    const audioCtx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
+    const AudioContextClass = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioContextClass) return;
+    const audioCtx = new AudioContextClass();
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
 
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(587.33, audioCtx.currentTime); // D5
-    osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.15); // A5
+    // Play a sequence of 3 loud persistent chimes (alarm style)
+    [0, 0.25, 0.5].forEach((delay, index) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
 
-    gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+      osc.type = index % 2 === 0 ? 'square' : 'sine';
+      osc.frequency.setValueAtTime(index === 2 ? 1046.50 : 880, audioCtx.currentTime + delay); // A5 or C6
 
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
+      gain.gain.setValueAtTime(0.4, audioCtx.currentTime + delay); // High volume
+      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + delay + 0.2);
 
-    osc.start();
-    osc.stop(audioCtx.currentTime + 0.4);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc.start(audioCtx.currentTime + delay);
+      osc.stop(audioCtx.currentTime + delay + 0.22);
+    });
   } catch (e) {
     console.warn('Audio playback prevented or not supported:', e);
   }
 }
+

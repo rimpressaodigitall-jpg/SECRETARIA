@@ -192,6 +192,11 @@ export default function App() {
         if (!patRes.error && patRes.data && Array.isArray(patRes.data)) {
           if (patRes.data.length > 0) {
             setPatients(prev => mergeData(patRes.data, prev));
+          } else {
+            for (const pat of INITIAL_PATIENTS) {
+              await supabase.from('patients').upsert(pat);
+            }
+            setPatients(prev => mergeData(INITIAL_PATIENTS, prev));
           }
         }
         if (!drvRes.error) {
