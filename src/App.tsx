@@ -108,6 +108,15 @@ export default function App() {
     });
   }, []);
 
+  // Auto update timestamp every 60 seconds automatically
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const nowStr = `Atualiz. ${new Date().toLocaleDateString('pt-BR')} às ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+      setAppUpdateLabel(nowStr);
+    }, 60000);
+    return () => clearInterval(timer);
+  }, []);
+
   // Check URL params for direct patient link sharing on load
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);

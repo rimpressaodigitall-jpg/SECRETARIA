@@ -70,12 +70,11 @@ export function Header({
                 <button
                   type="button"
                   onClick={onCheckUpdates}
-                  title="Clique para verificar atualizações em tempo real via GitHub / Netlify"
-                  className="bg-blue-900/90 hover:bg-blue-800 text-blue-100 text-[9px] px-2 py-0.5 rounded-md font-mono border border-blue-700 flex items-center gap-1 transition shadow-sm cursor-pointer"
+                  title="Sincronizado automaticamente a cada minuto em tempo real"
+                  className="bg-emerald-950/90 hover:bg-emerald-900 text-emerald-200 text-[10px] sm:text-xs px-3 py-1 rounded-lg font-mono border border-emerald-500/60 flex items-center gap-2 transition shadow-sm cursor-pointer font-bold"
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                  <span>{appUpdateLabel || APP_VERSION_INFO.updateLabel}</span>
-                  <span className="text-blue-300 text-[8px]">↻</span>
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0"></span>
+                  <span>🟢 {appUpdateLabel || APP_VERSION_INFO.updateLabel}</span>
                 </button>
               </div>
               <h1 className="text-sm sm:text-lg font-bold tracking-tight leading-tight text-white mt-0.5">Transporte Saúde</h1>
