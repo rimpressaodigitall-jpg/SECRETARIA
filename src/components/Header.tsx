@@ -1,6 +1,7 @@
 import { Users, Truck, Wrench, Volume2, VolumeX, Shield, Navigation } from 'lucide-react';
 import { UserRole, SecretariatUser, Driver, Patient } from '../types';
 import { APP_VERSION_INFO } from '../version';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface HeaderProps {
   currentRole: UserRole;
@@ -82,8 +83,9 @@ export function Header({
             </div>
           </div>
 
-          {/* Mobile Audio toggle button */}
-          <div className="flex md:hidden items-center">
+          {/* Mobile Audio toggle & PWA Install */}
+          <div className="flex md:hidden items-center gap-1.5">
+            <PWAInstallButton />
             <button
               onClick={() => setSoundEnabled(!soundEnabled)}
               title={soundEnabled ? 'Som de alertas ativado' : 'Som de alertas silenciado'}
@@ -98,10 +100,13 @@ export function Header({
           </div>
         </div>
 
-        {/* Assigned Function Name Badge (Desktop) */}
-        <div className="hidden md:flex items-center gap-2 text-xs font-semibold text-blue-100 bg-blue-900 px-3.5 py-1.5 rounded-xl border border-blue-800">
-          {roleInfo.icon}
-          <span className="truncate max-w-[320px]">{roleInfo.name}</span>
+        {/* Assigned Function Name Badge & PWA Install (Desktop) */}
+        <div className="hidden md:flex items-center gap-2">
+          <div className="flex items-center gap-2 text-xs font-semibold text-blue-100 bg-blue-900 px-3.5 py-1.5 rounded-xl border border-blue-800">
+            {roleInfo.icon}
+            <span className="truncate max-w-[280px]">{roleInfo.name}</span>
+          </div>
+          <PWAInstallButton />
         </div>
 
         {/* Mobile assigned badge row */}
